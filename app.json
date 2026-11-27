@@ -147,5 +147,89 @@
         "id": "set_radar"
       }
     ]
-  }
+  },
+  "drivers": [
+    {
+      "name": {
+        "en": "Thermostat Core (TP-WGZBA)",
+        "de": "Thermostat Core (TP-WGZBA)"
+      },
+      "class": "thermostat",
+      "capabilities": [
+        "target_temperature",
+        "measure_temperature"
+      ],
+      "capabilitiesOptions": {
+        "target_temperature": {
+          "min": 5,
+          "max": 30,
+          "step": 0.5
+        }
+      },
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "zigbee"
+      ],
+      "images": {
+        "small": "/drivers/tp-wgzba/assets/images/small.png",
+        "large": "/drivers/tp-wgzba/assets/images/large.png",
+        "xlarge": "/drivers/tp-wgzba/assets/images/xlarge.png"
+      },
+      "zigbee": {
+        "manufacturerName": "SONOFF",
+        "productId": [
+          "TP-WGZBA"
+        ],
+        "endpoints": {
+          "1": {
+            "clusters": [
+              0,
+              3,
+              513,
+              64529
+            ],
+            "bindings": [
+              513
+            ]
+          }
+        },
+        "learnmode": {
+          "image": "/drivers/tp-wgzba/assets/learnmode.svg",
+          "instruction": {
+            "en": "Put the thermostat into Zigbee pairing mode as described in its manual.",
+            "de": "Versetze das Thermostat wie in der Anleitung beschrieben in den Zigbee-Kopplungsmodus."
+          }
+        }
+      },
+      "id": "tp-wgzba",
+      "firmwareUpdates": {
+        "updates": [
+          {
+            "changelog": {
+              "en": "Firmware 1.0.5\n- Fixes the setpoint falling back to 5 °C at midnight when a weekly schedule is active\n- Improves temperature compensation so the reported temperature no longer jumps when the heating relay switches",
+              "de": "Firmware 1.0.5\n- Behebt das Zurückfallen des Sollwerts auf 5 °C um Mitternacht bei aktivem Wochenplan\n- Verbessert die Temperaturkompensation, sodass die gemeldete Temperatur beim Schalten des Heizrelais nicht mehr springt"
+            },
+            "device": {
+              "manufacturerName": "SONOFF",
+              "productId": [
+                "TP-WGZBA"
+              ]
+            },
+            "files": [
+              {
+                "fileVersion": 4101,
+                "imageType": 8206,
+                "manufacturerCode": 4742,
+                "size": 237248,
+                "name": "SN-TLSR8258-TP-01-v1.0.5.ota",
+                "integrity": "sha512:4244f474055a223e09d9c37256c4735dff020ef3f371112f0d4ac1f5cf976d7b9aeb4f74b60ebd81aca27931ecca0c8b9e5f6b3788938542b0c4d53dcbe5e562"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }
