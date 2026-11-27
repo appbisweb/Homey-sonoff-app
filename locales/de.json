@@ -1,0 +1,34 @@
+{
+  "errors": {
+    "not_delivered": "Das Thermostat hat den Befehl nicht bestätigt."
+  },
+  "settings": {
+    "title": "SONOFF Thermostat Core",
+    "intro": "Radar- und Displayeinstellungen für deine TP-WGZBA-Thermostate. Die Thermostate bleiben wie bisher gekoppelt, die Temperaturregelung wird nicht angefasst.",
+    "loading": "Thermostate werden gesucht…",
+    "none": "Auf diesem Homey wurde kein TP-WGZBA-Thermostat gefunden.",
+    "radar_detection": "Display bei Annäherung einschalten (Radar)",
+    "radar_sensitivity": "Radarempfindlichkeit",
+    "low": "Niedrig",
+    "medium": "Mittel",
+    "high": "Hoch",
+    "radar_do_not_disturb": "Nicht stören",
+    "radar_do_not_disturb_period": "Nicht-stören-Zeitraum",
+    "period_hint": "Format HH:mm-HH:mm, z. B. 22:00-06:00. Leer lassen, um den aktuellen Zeitraum beizubehalten.",
+    "active_brightness": "Displayhelligkeit aktiv",
+    "standby_brightness": "Displayhelligkeit im Standby",
+    "unchanged": "Nicht ändern",
+    "apply": "An Thermostat senden",
+    "apply_all": "An alle Thermostate senden",
+    "sending": "Wird gesendet…",
+    "acknowledged": "Gesendet – vom Thermostat bestätigt.",
+    "unknown": "Gesendet – Zustellung konnte nicht geprüft werden.",
+    "failed": "Nicht zugestellt – das Thermostat hat nicht bestätigt.",
+    "last_applied": "Zuletzt gesendet",
+    "never": "Noch nichts gesendet – die aktuellen Werte am Gerät sind unbekannt.",
+    "unavailable": "derzeit nicht erreichbar",
+    "note": "Homey kann diese Werte nicht vom Gerät zurücklesen. Die Seite zeigt, was zuletzt von hier gesendet wurde.",
+    "on": "An",
+    "off": "Aus"
+  }
+}

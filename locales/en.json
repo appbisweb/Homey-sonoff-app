@@ -1,0 +1,34 @@
+{
+  "errors": {
+    "not_delivered": "The thermostat did not acknowledge the command."
+  },
+  "settings": {
+    "title": "SONOFF Thermostat Core",
+    "intro": "Radar and display settings for your TP-WGZBA thermostats. The thermostats stay paired as they are; temperature control is not touched.",
+    "loading": "Searching thermostats…",
+    "none": "No TP-WGZBA thermostat found on this Homey.",
+    "radar_detection": "Wake display on approach (radar)",
+    "radar_sensitivity": "Radar sensitivity",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "radar_do_not_disturb": "Do not disturb",
+    "radar_do_not_disturb_period": "Do not disturb period",
+    "period_hint": "Format HH:mm-HH:mm, e.g. 22:00-06:00. Leave empty to keep the current period.",
+    "active_brightness": "Display brightness when active",
+    "standby_brightness": "Display brightness in standby",
+    "unchanged": "Do not change",
+    "apply": "Send to thermostat",
+    "apply_all": "Send to all thermostats",
+    "sending": "Sending…",
+    "acknowledged": "Sent – thermostat acknowledged.",
+    "unknown": "Sent – delivery could not be checked.",
+    "failed": "Not delivered – thermostat did not acknowledge.",
+    "last_applied": "Last sent",
+    "never": "Nothing sent yet – the current values on the device are unknown.",
+    "unavailable": "currently unavailable",
+    "note": "Homey cannot read these values back from the device. The page shows what was last sent from here.",
+    "on": "On",
+    "off": "Off"
+  }
+}

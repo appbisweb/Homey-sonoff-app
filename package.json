@@ -1,0 +1,11 @@
+{
+  "name": "de.appbisweb.zonoff",
+  "version": "1.0.0",
+  "private": true,
+  "main": "app.js",
+  "description": "Homey app for the SONOFF Thermostat Core (TP-WGZBA): radar, display and comfort settings",
+  "license": "MIT",
+  "dependencies": {
+    "homey-api": "^3.21.3"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "id": "de.appbisweb.zonoff",
+  "version": "1.0.0",
+  "compatibility": ">=12.2.0",
+  "sdk": 3,
+  "platforms": ["local"],
+  "name": {
+    "en": "Zonoff Thermostat",
+    "de": "Zonoff Thermostat"
+  },
+  "description": {
+    "en": "Radar and display settings for the SONOFF Thermostat Core (TP-WGZBA)",
+    "de": "Radar- und Displayeinstellungen für den SONOFF Thermostat Core (TP-WGZBA)"
+  },
+  "category": ["climate"],
+  "permissions": ["homey:manager:api"],
+  "brandColor": "#1E88E5",
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "author": {
+    "name": "Jan Luther"
+  },
+  "api": {
+    "getThermostats": {
+      "method": "GET",
+      "path": "/thermostats"
+    },
+    "applySettings": {
+      "method": "POST",
+      "path": "/thermostats/:id"
+    }
+  }
+}

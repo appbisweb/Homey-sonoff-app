@@ -1,0 +1,46 @@
+{
+  "title": {
+    "en": "Set radar of a thermostat",
+    "de": "Radar eines Thermostats einstellen"
+  },
+  "titleFormatted": {
+    "en": "Set radar of [[thermostat]]: detection [[detection]], sensitivity [[sensitivity]], do not disturb [[do_not_disturb]]",
+    "de": "Radar von [[thermostat]] einstellen: Erkennung [[detection]], Empfindlichkeit [[sensitivity]], Nicht stören [[do_not_disturb]]"
+  },
+  "args": [
+    {
+      "type": "autocomplete",
+      "name": "thermostat",
+      "title": { "en": "Thermostat", "de": "Thermostat" },
+      "placeholder": { "en": "Search thermostat…", "de": "Thermostat suchen…" }
+    },
+    {
+      "type": "dropdown",
+      "name": "detection",
+      "title": { "en": "Radar detection", "de": "Radarerkennung" },
+      "values": [
+        { "id": "on", "title": { "en": "On", "de": "An" } },
+        { "id": "off", "title": { "en": "Off", "de": "Aus" } }
+      ]
+    },
+    {
+      "type": "dropdown",
+      "name": "sensitivity",
+      "title": { "en": "Sensitivity", "de": "Empfindlichkeit" },
+      "values": [
+        { "id": "high", "title": { "en": "High", "de": "Hoch" } },
+        { "id": "medium", "title": { "en": "Medium", "de": "Mittel" } },
+        { "id": "low", "title": { "en": "Low", "de": "Niedrig" } }
+      ]
+    },
+    {
+      "type": "dropdown",
+      "name": "do_not_disturb",
+      "title": { "en": "Do not disturb", "de": "Nicht stören" },
+      "values": [
+        { "id": "off", "title": { "en": "Off", "de": "Aus" } },
+        { "id": "on", "title": { "en": "On", "de": "An" } }
+      ]
+    }
+  ]
+}

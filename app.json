@@ -1,0 +1,151 @@
+{
+  "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
+  "id": "de.appbisweb.zonoff",
+  "version": "1.0.0",
+  "compatibility": ">=12.2.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "Zonoff Thermostat",
+    "de": "Zonoff Thermostat"
+  },
+  "description": {
+    "en": "Radar and display settings for the SONOFF Thermostat Core (TP-WGZBA)",
+    "de": "Radar- und Displayeinstellungen für den SONOFF Thermostat Core (TP-WGZBA)"
+  },
+  "category": [
+    "climate"
+  ],
+  "permissions": [
+    "homey:manager:api"
+  ],
+  "brandColor": "#1E88E5",
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "author": {
+    "name": "Jan Luther"
+  },
+  "api": {
+    "getThermostats": {
+      "method": "GET",
+      "path": "/thermostats"
+    },
+    "applySettings": {
+      "method": "POST",
+      "path": "/thermostats/:id"
+    }
+  },
+  "flow": {
+    "actions": [
+      {
+        "title": {
+          "en": "Set radar of a thermostat",
+          "de": "Radar eines Thermostats einstellen"
+        },
+        "titleFormatted": {
+          "en": "Set radar of [[thermostat]]: detection [[detection]], sensitivity [[sensitivity]], do not disturb [[do_not_disturb]]",
+          "de": "Radar von [[thermostat]] einstellen: Erkennung [[detection]], Empfindlichkeit [[sensitivity]], Nicht stören [[do_not_disturb]]"
+        },
+        "args": [
+          {
+            "type": "autocomplete",
+            "name": "thermostat",
+            "title": {
+              "en": "Thermostat",
+              "de": "Thermostat"
+            },
+            "placeholder": {
+              "en": "Search thermostat…",
+              "de": "Thermostat suchen…"
+            }
+          },
+          {
+            "type": "dropdown",
+            "name": "detection",
+            "title": {
+              "en": "Radar detection",
+              "de": "Radarerkennung"
+            },
+            "values": [
+              {
+                "id": "on",
+                "title": {
+                  "en": "On",
+                  "de": "An"
+                }
+              },
+              {
+                "id": "off",
+                "title": {
+                  "en": "Off",
+                  "de": "Aus"
+                }
+              }
+            ]
+          },
+          {
+            "type": "dropdown",
+            "name": "sensitivity",
+            "title": {
+              "en": "Sensitivity",
+              "de": "Empfindlichkeit"
+            },
+            "values": [
+              {
+                "id": "high",
+                "title": {
+                  "en": "High",
+                  "de": "Hoch"
+                }
+              },
+              {
+                "id": "medium",
+                "title": {
+                  "en": "Medium",
+                  "de": "Mittel"
+                }
+              },
+              {
+                "id": "low",
+                "title": {
+                  "en": "Low",
+                  "de": "Niedrig"
+                }
+              }
+            ]
+          },
+          {
+            "type": "dropdown",
+            "name": "do_not_disturb",
+            "title": {
+              "en": "Do not disturb",
+              "de": "Nicht stören"
+            },
+            "values": [
+              {
+                "id": "off",
+                "title": {
+                  "en": "Off",
+                  "de": "Aus"
+                }
+              },
+              {
+                "id": "on",
+                "title": {
+                  "en": "On",
+                  "de": "An"
+                }
+              }
+            ]
+          }
+        ],
+        "id": "set_radar"
+      }
+    ]
+  }
+}

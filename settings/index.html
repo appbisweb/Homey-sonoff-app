@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <script type="text/javascript" src="/homey.js" data-origin="settings"></script>
+    <style>
+      .thermostat {
+        border: 1px solid var(--homey-color-mono-200, #ddd);
+        border-radius: 12px;
+        padding: 16px;
+        margin: 0 0 16px;
+      }
+      .thermostat h2 {
+        margin: 0 0 2px;
+        font-size: 17px;
+      }
+      .meta {
+        font-size: 12px;
+        opacity: 0.65;
+        margin: 0 0 12px;
+      }
+      .status {
+        font-size: 13px;
+        margin: 10px 0 0;
+        min-height: 18px;
+      }
+      .status.ok { color: #1b8f3a; }
+      .status.warn { color: #b26a00; }
+      .status.err { color: #c62828; }
+      .hint {
+        font-size: 12px;
+        opacity: 0.65;
+        margin: 4px 0 0;
+      }
+      .note {
+        font-size: 12px;
+        opacity: 0.7;
+        margin: 16px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="homey-header">
+      <h1 class="homey-title" data-i18n="settings.title"></h1>
+      <p class="homey-subtitle" data-i18n="settings.intro"></p>
+    </header>
+
+    <p id="state" data-i18n="settings.loading"></p>
+    <div id="list"></div>
+    <button id="apply-all" class="homey-button-secondary-full" style="display:none" data-i18n="settings.apply_all"></button>
+    <p class="note" data-i18n="settings.note"></p>
+
+    <script type="text/javascript">
+      var DEFAULTS = {
+        radar_detection: true,
+        radar_sensitivity: 'high',
+        radar_do_not_disturb: false,
+      };
+      var cards = [];
+
+      function el(tag, attrs, children) {
+        var node = document.createElement(tag);
+        Object.keys(attrs || {}).forEach(function (key) {
+          if (key === 'text') node.textContent = attrs[key];
+          else if (key === 'className') node.className = attrs[key];
+          else node.setAttribute(key, attrs[key]);
+        });
+        (children || []).forEach(function (child) { node.appendChild(child); });
+        return node;
+      }
+
+      function api(Homey, method, path, body) {
+        return new Promise(function (resolve, reject) {
+          Homey.api(method, path, body, function (err, result) {
+            if (err) reject(err); else resolve(result);
+          });
+        });
+      }
+
+      function select(id, label, options, value) {
+        var input = el('select', { id: id, className: 'homey-form-select' }, options.map(function (option) {
+          var node = el('option', { value: option.value, text: option.label });
+          if (String(option.value) === String(value)) node.selected = true;
+          return node;
+        }));
+        return {
+          input: input,
+          group: el('div', { className: 'homey-form-group' }, [
+            el('label', { className: 'homey-form-label', for: id, text: label }),
+            input,
+          ]),
+        };
+      }
+
+      function buildCard(Homey, thermostat) {
+        var t = function (key) { return Homey.__('settings.' + key); };
+        var last = (thermostat.applied && thermostat.applied.values) || {};
+        var current = function (key) { return last[key] !== undefined ? last[key] : DEFAULTS[key]; };
+        var id = function (key) { return key + '-' + thermostat.id; };
+
+        var onOff = [{ value: 'true', label: Homey.__('settings.on') || 'On' }, { value: 'false', label: Homey.__('settings.off') || 'Off' }];
+        var brightness = [{ value: '', label: t('unchanged') }];
+        for (var level = 0; level <= 8; level++) brightness.push({ value: String(level), label: String(level) });
+
+        var detection = select(id('radar_detection'), t('radar_detection'), onOff, String(current('radar_detection')));
+        var sensitivity = select(id('radar_sensitivity'), t('radar_sensitivity'), [
+          { value: 'low', label: t('low') },
+          { value: 'medium', label: t('medium') },
+          { value: 'high', label: t('high') },
+        ], current('radar_sensitivity'));
+        var dnd = select(id('radar_do_not_disturb'), t('radar_do_not_disturb'), onOff, String(current('radar_do_not_disturb')));
+        var active = select(id('active_brightness'), t('active_brightness'), brightness, last.active_brightness !== undefined ? last.active_brightness : '');
+        var standby = select(id('standby_brightness'), t('standby_brightness'), brightness, last.standby_brightness !== undefined ? last.standby_brightness : '');
+
+        var period = el('input', {
+          id: id('radar_do_not_disturb_period'),
+          className: 'homey-form-input',
+          type: 'text',
+          placeholder: '22:00-06:00',
+          value: last.radar_do_not_disturb_period || '',
+        });
+        var periodGroup = el('div', { className: 'homey-form-group' }, [
+          el('label', { className: 'homey-form-label', for: period.id, text: t('radar_do_not_disturb_period') }),
+          period,
+          el('p', { className: 'hint', text: t('period_hint') }),
+        ]);
+
+        var status = el('p', { className: 'status' });
+        var button = el('button', { className: 'homey-button-primary-full', text: t('apply') });
+
+        function showLast(applied) {
+          if (!applied) {
+            status.className = 'status';
+            status.textContent = t('never');
+            return;
+          }
+          status.className = 'status ' + (applied.delivery === 'acknowledged' ? 'ok' : applied.delivery === 'failed' ? 'err' : 'warn');
+          status.textContent = t(applied.delivery || 'unknown') + ' ' + t('last_applied') + ': ' + new Date(applied.at).toLocaleString();
+        }
+        showLast(thermostat.applied);
+
+        function values() {
+          var result = {
+            radar_detection: detection.input.value === 'true',
+            radar_sensitivity: sensitivity.input.value,
+            radar_do_not_disturb: dnd.input.value === 'true',
+          };
+          if (period.value.trim()) result.radar_do_not_disturb_period = period.value.trim();
+          if (active.input.value !== '') result.active_brightness = Number(active.input.value);
+          if (standby.input.value !== '') result.standby_brightness = Number(standby.input.value);
+          return result;
+        }
+
+        function apply() {
+          button.disabled = true;
+          status.className = 'status';
+          status.textContent = t('sending');
+          return api(Homey, 'POST', '/thermostats/' + thermostat.id, values())
+            .then(function (result) {
+              showLast({ delivery: result.delivery, at: new Date().toISOString() });
+            })
+            .catch(function (err) {
+              status.className = 'status err';
+              status.textContent = (err && err.message) || String(err);
+            })
+            .then(function () { button.disabled = false; });
+        }
+        button.addEventListener('click', apply);
+
+        var meta = [thermostat.zone, thermostat.ieeeAddress, thermostat.firmware ? 'Firmware ' + thermostat.firmware : null]
+          .filter(Boolean).join(' · ') + (thermostat.available ? '' : ' · ' + t('unavailable'));
+
+        var card = el('div', { className: 'thermostat' }, [
+          el('h2', { text: thermostat.name }),
+          el('p', { className: 'meta', text: meta }),
+          detection.group,
+          sensitivity.group,
+          dnd.group,
+          periodGroup,
+          active.group,
+          standby.group,
+          button,
+          status,
+        ]);
+        cards.push({ apply: apply });
+        return card;
+      }
+
+      function onHomeyReady(Homey) {
+        var state = document.getElementById('state');
+        var list = document.getElementById('list');
+        var applyAll = document.getElementById('apply-all');
+
+        api(Homey, 'GET', '/thermostats')
+          .then(function (thermostats) {
+            if (!thermostats.length) {
+              state.textContent = Homey.__('settings.none');
+              return;
+            }
+            state.style.display = 'none';
+            thermostats.forEach(function (thermostat) {
+              list.appendChild(buildCard(Homey, thermostat));
+            });
+            if (thermostats.length > 1) applyAll.style.display = '';
+          })
+          .catch(function (err) {
+            state.textContent = (err && err.message) || String(err);
+          })
+          .then(function () { Homey.ready(); });
+
+        applyAll.addEventListener('click', function () {
+          applyAll.disabled = true;
+          cards.reduce(function (chain, card) {
+            return chain.then(card.apply);
+          }, Promise.resolve()).then(function () { applyAll.disabled = false; });
+        });
+      }
+    </script>
+  </body>
+</html>
