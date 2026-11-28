@@ -1,0 +1,11 @@
+Third-party material in this repository is NOT covered by the MIT license:
+
+- drivers/tp-wgzba/assets/firmware/*.ota: device firmware by SONOFF
+  (Shenzhen Sonoff Technologies Co., Ltd.), redistributed unmodified as
+  published in https://github.com/Koenkk/zigbee-OTA and
+  https://github.com/zigpy/zigpy-ota.
+- assets/images/*.png and drivers/tp-wgzba/assets/images/*.png: product
+  photograph of the SONOFF Thermostat Core, (c) SONOFF.
+
+"SONOFF" and "Homey" are trademarks of their respective owners. This project
+is not affiliated with or endorsed by SONOFF or Athom.

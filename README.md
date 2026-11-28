@@ -116,7 +116,7 @@ homey app install
 ## Lizenz und Hinweise
 
 Der Quellcode steht unter der [MIT-Lizenz](LICENSE). Nicht von der Lizenz
-erfasst sind die Firmware-Datei (SONOFF, unverändert aus den öffentlichen
+erfasst (siehe [NOTICE](NOTICE)) sind die Firmware-Datei (SONOFF, unverändert aus den öffentlichen
 Zigbee-OTA-Verzeichnissen übernommen) und das Produktfoto (© SONOFF).
 
 Dies ist ein privates Projekt ohne Verbindung zu SONOFF oder Athom. Benutzung
