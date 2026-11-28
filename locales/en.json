@@ -4,7 +4,7 @@
   },
   "settings": {
     "title": "SONOFF Thermostat Core",
-    "intro": "Radar and display settings for your TP-WGZBA thermostats. The thermostats stay paired as they are; temperature control is not touched.",
+    "intro": "Radar, display and control settings for your TP-WGZBA thermostats.",
     "loading": "Searching thermostats…",
     "none": "No TP-WGZBA thermostat found on this Homey.",
     "radar_detection": "Wake display on approach (radar)",
@@ -25,10 +25,20 @@
     "unknown": "Sent – delivery could not be checked.",
     "failed": "Not delivered – thermostat did not acknowledge.",
     "last_applied": "Last sent",
-    "never": "Nothing sent yet – the current values on the device are unknown.",
+    "never": "Nothing has been sent from here yet.",
     "unavailable": "currently unavailable",
-    "note": "Homey cannot read these values back from the device. The page shows what was last sent from here.",
+    "note": "For thermostats paired with this app the values are read from the device and verified after sending.",
     "on": "On",
-    "off": "Off"
+    "off": "Off",
+    "confirmed": "Applied – read back from the thermostat.",
+    "mismatch": "Sent, but the thermostat reports different values.",
+    "current": "currently",
+    "source_device": "These values were just read from the thermostat.",
+    "source_sent": "These values show what was last sent from here (reading back is not possible).",
+    "hysteresis_low": "Heating starts at target + …",
+    "hysteresis_high": "Heating stops at target + …",
+    "hysteresis_hint": "Example: target 22.5 °C, start −0.6 °C, stop +0.0 °C: heating starts below 21.9 °C and stops at 22.5 °C. A higher stop value lets the room heat beyond the target.",
+    "heating_on": "heating",
+    "heating_off": "not heating"
   }
 }

@@ -7,6 +7,10 @@ const {
 } = require('./lib/tpwgzba');
 
 const APPLIED_KEY = 'applied';
+const DRIVER_ID = 'tp-wgzba';
+const READ_CONFIG_TIMEOUT_MS = 12000;
+// Settings that need a confirmed write and are only offered for thermostats paired with this app.
+const NATIVE_ONLY_SETTINGS = ['hysteresis_low', 'hysteresis_high'];
 const FRAME_GAP_MS = 400;
 const DELIVERY_CHECK_DELAY_MS = 1500;
 
@@ -64,13 +68,48 @@ class ZonoffApp extends Homey.App {
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  /**
+   * Device instance of this app's own driver for a Zigbee token, or null if the
+   * thermostat is paired with another driver (e.g. Homey's generic Zigbee driver).
+   */
+  _getNativeDevice(token) {
+    try {
+      return this.homey.drivers.getDriver(DRIVER_ID).getDevices()
+        .find(device => device.getData().token === token) || null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  /** Settings as read from the device; null if they cannot be read. */
+  async _readCurrent(thermostat) {
+    const device = this._getNativeDevice(thermostat.token);
+    if (!device) return null;
+    try {
+      return await Promise.race([
+        device.readConfig(),
+        sleep(READ_CONFIG_TIMEOUT_MS).then(() => { throw new Error('timeout'); }),
+      ]);
+    } catch (err) {
+      this.error(`[${thermostat.name}] could not read settings:`, err.message);
+      return null;
+    }
+  }
+
   /** Thermostat list for the settings page (without the Zigbee token). */
   async getThermostats() {
     const applied = this.homey.settings.get(APPLIED_KEY) || {};
     const thermostats = await this._findThermostats();
-    return thermostats.map(({ token, ...thermostat }) => ({
-      ...thermostat,
-      applied: applied[thermostat.id] || null,
+    return Promise.all(thermostats.map(async ({ token, ...thermostat }) => {
+      const native = Boolean(this._getNativeDevice(token));
+      const current = native ? await this._readCurrent({ token, name: thermostat.name }) : null;
+      return {
+        ...thermostat,
+        firmware: (current && current.firmware) || thermostat.firmware,
+        native,
+        current,
+        applied: applied[thermostat.id] || null,
+      };
     }));
   }
 
@@ -124,6 +163,7 @@ class ZonoffApp extends Homey.App {
 
     // Validate everything before the first frame is sent.
     for (const key of keys) {
+      if (NATIVE_ONLY_SETTINGS.includes(key)) continue; // validated by the device driver
       if (!SETTINGS[key]) throw new Error(`Unknown setting: ${key}`);
       buildWriteFrame(0, key, values[key]);
     }
@@ -137,6 +177,12 @@ class ZonoffApp extends Homey.App {
   async _applySettings(deviceId, keys, values) {
     const thermostat = (await this._findThermostats()).find(item => item.id === deviceId);
     if (!thermostat) throw new Error('Thermostat not found');
+
+    const device = this._getNativeDevice(thermostat.token);
+    if (device) return this._applyNative(device, thermostat, keys, values);
+    if (keys.some(key => NATIVE_ONLY_SETTINGS.includes(key))) {
+      throw new Error('This setting requires the thermostat to be paired with this app');
+    }
 
     const before = await this._getNodeStats(thermostat.ieeeAddress);
 
@@ -165,6 +211,38 @@ class ZonoffApp extends Homey.App {
       this.log(`[${thermostat.name}] delivery=${delivery} acked=${acked} failed=${failed} answered=${answered}`);
     }
 
+    this._storeApplied(deviceId, written, delivery);
+
+    return {
+      id: deviceId, name: thermostat.name, written, delivery,
+    };
+  }
+
+  /**
+   * Thermostat paired with this app: confirmed writes through the driver,
+   * followed by reading the values back from the device.
+   */
+  async _applyNative(device, thermostat, keys, values) {
+    const wanted = {};
+    for (const key of keys) wanted[key] = values[key];
+
+    await device.writeConfig(wanted);
+    const current = await this._readCurrent(thermostat);
+
+    let delivery = 'unknown';
+    if (current) {
+      const same = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 0.005 : a === b);
+      delivery = keys.every(key => same(current[key], wanted[key])) ? 'confirmed' : 'mismatch';
+    }
+    this.log(`[${thermostat.name}] wrote ${JSON.stringify(wanted)} delivery=${delivery} current=${JSON.stringify(current)}`);
+    this._storeApplied(thermostat.id, wanted, delivery);
+
+    return {
+      id: thermostat.id, name: thermostat.name, written: wanted, delivery, current,
+    };
+  }
+
+  _storeApplied(deviceId, written, delivery) {
     const applied = this.homey.settings.get(APPLIED_KEY) || {};
     applied[deviceId] = {
       values: { ...(applied[deviceId] ? applied[deviceId].values : {}), ...written },
@@ -172,10 +250,6 @@ class ZonoffApp extends Homey.App {
       at: new Date().toISOString(),
     };
     this.homey.settings.set(APPLIED_KEY, applied);
-
-    return {
-      id: deviceId, name: thermostat.name, written, delivery,
-    };
   }
 
   /* ---------------------------------------------------------------- *
@@ -198,7 +272,7 @@ class ZonoffApp extends Homey.App {
         radar_sensitivity: args.sensitivity,
         radar_do_not_disturb: args.do_not_disturb === 'on',
       });
-      if (result.delivery === 'failed') throw new Error(this.homey.__('errors.not_delivered'));
+      if (result.delivery === 'failed' || result.delivery === 'mismatch') throw new Error(this.homey.__('errors.not_delivered'));
       return true;
     });
   }

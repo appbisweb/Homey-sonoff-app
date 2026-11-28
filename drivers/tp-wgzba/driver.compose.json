@@ -27,8 +27,8 @@
     "learnmode": {
       "image": "/drivers/tp-wgzba/assets/learnmode.svg",
       "instruction": {
-        "en": "Put the thermostat into Zigbee pairing mode as described in its manual.",
-        "de": "Versetze das Thermostat wie in der Anleitung beschrieben in den Zigbee-Kopplungsmodus."
+        "en": "Put the thermostat into Zigbee pairing mode as described in its manual. A thermostat that was just removed from Homey joins again by itself.",
+        "de": "Versetze das Thermostat wie in der Anleitung beschrieben in den Zigbee-Kopplungsmodus. Ein Thermostat, das gerade aus Homey entfernt wurde, verbindet sich von selbst wieder."
       }
     }
   }

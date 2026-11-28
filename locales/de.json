@@ -4,7 +4,7 @@
   },
   "settings": {
     "title": "SONOFF Thermostat Core",
-    "intro": "Radar- und Displayeinstellungen für deine TP-WGZBA-Thermostate. Die Thermostate bleiben wie bisher gekoppelt, die Temperaturregelung wird nicht angefasst.",
+    "intro": "Radar-, Display- und Regeleinstellungen für deine TP-WGZBA-Thermostate.",
     "loading": "Thermostate werden gesucht…",
     "none": "Auf diesem Homey wurde kein TP-WGZBA-Thermostat gefunden.",
     "radar_detection": "Display bei Annäherung einschalten (Radar)",
@@ -25,10 +25,20 @@
     "unknown": "Gesendet – Zustellung konnte nicht geprüft werden.",
     "failed": "Nicht zugestellt – das Thermostat hat nicht bestätigt.",
     "last_applied": "Zuletzt gesendet",
-    "never": "Noch nichts gesendet – die aktuellen Werte am Gerät sind unbekannt.",
+    "never": "Von hier wurde noch nichts gesendet.",
     "unavailable": "derzeit nicht erreichbar",
-    "note": "Homey kann diese Werte nicht vom Gerät zurücklesen. Die Seite zeigt, was zuletzt von hier gesendet wurde.",
+    "note": "Bei Thermostaten, die mit dieser App gekoppelt sind, werden die Werte aus dem Gerät gelesen und nach dem Senden geprüft.",
     "on": "An",
-    "off": "Aus"
+    "off": "Aus",
+    "confirmed": "Übernommen – aus dem Thermostat zurückgelesen.",
+    "mismatch": "Gesendet, aber das Thermostat meldet andere Werte zurück.",
+    "current": "aktuell",
+    "source_device": "Die Werte wurden gerade aus dem Thermostat gelesen.",
+    "source_sent": "Die Werte zeigen, was zuletzt von hier gesendet wurde (Rücklesen nicht möglich).",
+    "hysteresis_low": "Heizen startet bei Soll + …",
+    "hysteresis_high": "Heizen stoppt bei Soll + …",
+    "hysteresis_hint": "Beispiel: Soll 22,5 °C, Start −0,6 °C, Stopp +0,0 °C: Heizen beginnt unter 21,9 °C und endet bei 22,5 °C. Ein höherer Stopp-Wert lässt den Raum über den Sollwert hinaus heizen.",
+    "heating_on": "heizt gerade",
+    "heating_off": "heizt nicht"
   }
 }

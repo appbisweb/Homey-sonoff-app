@@ -94,13 +94,33 @@
 
       function buildCard(Homey, thermostat) {
         var t = function (key) { return Homey.__('settings.' + key); };
-        var last = (thermostat.applied && thermostat.applied.values) || {};
+        // Values read from the device win over what was last sent from here.
+        var read = thermostat.current || {};
+        var sent = (thermostat.applied && thermostat.applied.values) || {};
+        var last = {};
+        Object.keys(sent).forEach(function (key) { last[key] = sent[key]; });
+        Object.keys(read).forEach(function (key) { last[key] = read[key]; });
         var current = function (key) { return last[key] !== undefined ? last[key] : DEFAULTS[key]; };
+        var unchanged = function (key, unit) {
+          return read[key] === undefined ? t('unchanged') : t('unchanged') + ' (' + t('current') + ' ' + read[key] + (unit || '') + ')';
+        };
         var id = function (key) { return key + '-' + thermostat.id; };
 
         var onOff = [{ value: 'true', label: Homey.__('settings.on') || 'On' }, { value: 'false', label: Homey.__('settings.off') || 'Off' }];
-        var brightness = [{ value: '', label: t('unchanged') }];
-        for (var level = 0; level <= 8; level++) brightness.push({ value: String(level), label: String(level) });
+        var brightness = function (key) {
+          var options = [{ value: '', label: unchanged(key) }];
+          for (var level = 0; level <= 8; level++) options.push({ value: String(level), label: String(level) });
+          return options;
+        };
+        // Thresholds relative to the target temperature, in steps of 0.2 °C.
+        var threshold = function (key, from, to) {
+          var options = [{ value: '', label: unchanged(key, ' °C') }];
+          for (var step = Math.round(from * 5); step <= Math.round(to * 5); step++) {
+            var value = step / 5;
+            options.push({ value: String(value), label: (value > 0 ? '+' : '') + value.toFixed(1) + ' °C' });
+          }
+          return options;
+        };
 
         var detection = select(id('radar_detection'), t('radar_detection'), onOff, String(current('radar_detection')));
         var sensitivity = select(id('radar_sensitivity'), t('radar_sensitivity'), [
@@ -109,8 +129,11 @@
           { value: 'high', label: t('high') },
         ], current('radar_sensitivity'));
         var dnd = select(id('radar_do_not_disturb'), t('radar_do_not_disturb'), onOff, String(current('radar_do_not_disturb')));
-        var active = select(id('active_brightness'), t('active_brightness'), brightness, last.active_brightness !== undefined ? last.active_brightness : '');
-        var standby = select(id('standby_brightness'), t('standby_brightness'), brightness, last.standby_brightness !== undefined ? last.standby_brightness : '');
+        var active = select(id('active_brightness'), t('active_brightness'), brightness('active_brightness'), '');
+        var standby = select(id('standby_brightness'), t('standby_brightness'), brightness('standby_brightness'), '');
+        var canSetThresholds = thermostat.native && read.hysteresis_low !== undefined && read.hysteresis_high !== undefined;
+        var low = select(id('hysteresis_low'), t('hysteresis_low'), threshold('hysteresis_low', -2.6, -0.2), '');
+        var high = select(id('hysteresis_high'), t('hysteresis_high'), threshold('hysteresis_high', 0, 2.6), '');
 
         var period = el('input', {
           id: id('radar_do_not_disturb_period'),
@@ -134,7 +157,9 @@
             status.textContent = t('never');
             return;
           }
-          status.className = 'status ' + (applied.delivery === 'acknowledged' ? 'ok' : applied.delivery === 'failed' ? 'err' : 'warn');
+          var ok = applied.delivery === 'acknowledged' || applied.delivery === 'confirmed';
+          var bad = applied.delivery === 'failed' || applied.delivery === 'mismatch';
+          status.className = 'status ' + (ok ? 'ok' : bad ? 'err' : 'warn');
           status.textContent = t(applied.delivery || 'unknown') + ' ' + t('last_applied') + ': ' + new Date(applied.at).toLocaleString();
         }
         showLast(thermostat.applied);
@@ -148,6 +173,8 @@
           if (period.value.trim()) result.radar_do_not_disturb_period = period.value.trim();
           if (active.input.value !== '') result.active_brightness = Number(active.input.value);
           if (standby.input.value !== '') result.standby_brightness = Number(standby.input.value);
+          if (canSetThresholds && low.input.value !== '') result.hysteresis_low = Number(low.input.value);
+          if (canSetThresholds && high.input.value !== '') result.hysteresis_high = Number(high.input.value);
           return result;
         }
 
@@ -167,21 +194,27 @@
         }
         button.addEventListener('click', apply);
 
-        var meta = [thermostat.zone, thermostat.ieeeAddress, thermostat.firmware ? 'Firmware ' + thermostat.firmware : null]
+        var heating = thermostat.current && typeof thermostat.current.heating === 'boolean'
+          ? t(thermostat.current.heating ? 'heating_on' : 'heating_off') : null;
+        var meta = [thermostat.zone, thermostat.ieeeAddress, thermostat.firmware ? 'Firmware ' + thermostat.firmware : null, heating]
           .filter(Boolean).join(' · ') + (thermostat.available ? '' : ' · ' + t('unavailable'));
 
-        var card = el('div', { className: 'thermostat' }, [
+        var parts = [
           el('h2', { text: thermostat.name }),
           el('p', { className: 'meta', text: meta }),
+          el('p', { className: 'hint', text: t(thermostat.current ? 'source_device' : 'source_sent') }),
           detection.group,
           sensitivity.group,
           dnd.group,
           periodGroup,
           active.group,
           standby.group,
-          button,
-          status,
-        ]);
+        ];
+        if (canSetThresholds) {
+          parts.push(low.group, high.group, el('p', { className: 'hint', text: t('hysteresis_hint') }));
+        }
+        parts.push(button, status);
+        var card = el('div', { className: 'thermostat' }, parts);
         cards.push({ apply: apply });
         return card;
       }
