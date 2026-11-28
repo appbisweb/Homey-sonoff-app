@@ -41,7 +41,8 @@ Quelle: [zigbee-herdsman-converters, `src/devices/sonoff.ts`](https://github.com
   das Gerät deshalb als „Heizgerät“ und zeigt den Text der Fähigkeit
   „Status (Soll, Ist, Heizen)“.
 - **Radar und Display:** Radar an/aus, Empfindlichkeit, Nicht stören mit
-  Zeitraum, Helligkeit aktiv/Standby.
+  Zeitraum (Auswahl in Viertelstunden; die App-Einstellungen bieten eine
+  minutengenaue Uhrzeit-Auswahl), Helligkeit aktiv/Standby.
 - **Heizregelung:** Start- und Stopp-Schwelle relativ zum Sollwert.
 - **Firmware:** installierte Version mit Datum, Hinweis auf Updates.
 
@@ -93,9 +94,12 @@ Enthalten ist 1.0.5 (Stand 12.10.2026, Quelle
 ## Neue Thermostate
 
 Über **Geräte → + → Zonoff Thermostat** hinzufügen (nicht als allgemeines
-Zigbee-Gerät). Beim ersten Anlernen stellt die App die Regelschwellen von der
-Werkseinstellung (−2 / +2 °C) auf Start −0,4 °C / Stopp +0,0 °C und meldet in
-der Homey-Zeitleiste, ob das geklappt hat und ob ein Firmware-Update ansteht.
+Zigbee-Gerät). Ab Werk heizt das Thermostat bis 2 °C über den Sollwert
+(Schwellen −2 / +2 °C). Beim ersten Anlernen meldet die App das in der
+Homey-Zeitleiste, ebenso ein anstehendes Firmware-Update. Ist in den
+App-Einstellungen „Empfohlene Regelschwellen automatisch setzen“ aktiviert,
+stellt sie stattdessen Start −0,4 °C / Stopp +0,0 °C ein (passend für träge
+Fußbodenheizungen) und meldet, ob das geklappt hat.
 
 **Achtung:** Die App nicht deinstallieren und nicht mit `homey app run`
 starten – dabei können die gekoppelten Thermostate aus Homey entfernt werden.
@@ -104,10 +108,9 @@ Aktualisieren immer mit `homey app install`.
 ## Grenzen
 
 - Thermostate, die noch mit Homeys generischem Zigbee-Treiber gekoppelt sind,
-  können nur beschrieben, nicht gelesen werden (die App nutzt dafür denselben
-  internen Kanal wie `ZigBeeNode#sendFrame`, `homey.zigbee.__client`), und
-  bekommen kein Firmware-Update. Abhilfe: Gerät entfernen und über diese App
-  neu hinzufügen.
+  werden in den App-Einstellungen nur aufgelistet. Einstellen und
+  Firmware-Update gehen erst, wenn das Gerät entfernt und über diese App neu
+  hinzugefügt wurde.
 - Nur für Homey Pro (lokale Plattform); Berechtigung `homey:manager:api` wird
   benötigt, um die Thermostate zu finden. Getestet mit Homey Pro mini,
   Firmware 13.5.5.
@@ -126,7 +129,7 @@ homey app install
 
 - `drivers/tp-wgzba/` – Zigbee-Treiber, Firmware-Paket
 - `lib/SonoffTpWgzbaCluster.js` – Cluster `0xFC11` für `zigbee-clusters`
-- `lib/tpwgzba.js` – Wertprüfung und ZCL-Frame-Encoder (generisch gekoppelte Geräte)
+- `lib/tpwgzba.js` – gemeinsame Konstanten und Wertprüfung
 - `lib/firmware.js`, `lib/FirmwareManager.js` – Firmware-Stand, Online-Prüfung, Installation
 - `scripts/update-firmware.js` – neue Firmware-Version in die App aufnehmen
 - `app.js` – Gerätesuche, Lesen/Schreiben, Flow-Karte

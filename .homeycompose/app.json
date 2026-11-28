@@ -1,7 +1,7 @@
 {
   "id": "de.appbisweb.zonoff",
-  "version": "1.3.0",
-  "compatibility": ">=12.2.0",
+  "version": "1.4.0",
+  "compatibility": ">=13.2.0",
   "sdk": 3,
   "platforms": [
     "local"
@@ -11,8 +11,8 @@
     "de": "Zonoff Thermostat"
   },
   "description": {
-    "en": "Firmware updates, radar, display and control settings for the SONOFF Thermostat Core (TP-WGZBA)",
-    "de": "Firmware-Updates, Radar-, Display- und Regeleinstellungen für den SONOFF Thermostat Core (TP-WGZBA)"
+    "en": "Precise heating control, radar display and firmware updates for the SONOFF Thermostat Core",
+    "de": "Präzise Heizregelung, Radar-Display und Firmware-Updates für den SONOFF Thermostat Core"
   },
   "category": [
     "climate"
@@ -27,7 +27,7 @@
     "xlarge": "/assets/images/xlarge.png"
   },
   "author": {
-    "name": "appbisweb"
+    "name": "Jan Luther"
   },
   "api": {
     "getThermostats": {
@@ -54,5 +54,27 @@
       "method": "POST",
       "path": "/thermostats/:id/firmware"
     }
+  },
+  "source": "https://github.com/appbisweb/Homey-zonoff-app",
+  "bugs": {
+    "url": "https://github.com/appbisweb/Homey-zonoff-app/issues"
+  },
+  "tags": {
+    "en": [
+      "sonoff",
+      "thermostat core",
+      "tp-wgzba",
+      "thermostat",
+      "zigbee",
+      "underfloor heating"
+    ],
+    "de": [
+      "sonoff",
+      "thermostat core",
+      "tp-wgzba",
+      "thermostat",
+      "zigbee",
+      "fußbodenheizung"
+    ]
   }
 }

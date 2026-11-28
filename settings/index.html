@@ -60,6 +60,15 @@
     <div id="firmware" class="thermostat" style="display:none"></div>
     <div id="list"></div>
     <button id="apply-all" class="homey-button-secondary-full" style="display:none" data-i18n="settings.apply_all"></button>
+    <div class="thermostat" id="options">
+      <h2 data-i18n="settings.options_title"></h2>
+      <label class="homey-form-checkbox">
+        <input class="homey-form-checkbox-input" type="checkbox" id="auto-thresholds" />
+        <span class="homey-form-checkbox-checkmark"></span>
+        <span class="homey-form-checkbox-text" data-i18n="settings.auto_thresholds"></span>
+      </label>
+      <p class="hint" data-i18n="settings.auto_thresholds_hint"></p>
+    </div>
     <p class="note" data-i18n="settings.note"></p>
 
     <script type="text/javascript">
@@ -285,6 +294,13 @@
 
       function buildCard(Homey, thermostat, reload) {
         var t = function (key) { return Homey.__('settings.' + key); };
+        if (!thermostat.native) {
+          return el('div', { className: 'thermostat' }, [
+            el('h2', { text: thermostat.name }),
+            el('p', { className: 'meta', text: [thermostat.zone, thermostat.ieeeAddress].filter(Boolean).join(' · ') }),
+            el('p', { className: 'status warn', text: t('not_native') }),
+          ]);
+        }
         // Values read from the device win over what was last sent from here.
         var read = thermostat.current || {};
         var sent = (thermostat.applied && thermostat.applied.values) || {};
@@ -331,16 +347,18 @@
         var low = select(id('hysteresis_low'), t('hysteresis_low'), threshold('hysteresis_low', -2.6, -0.2), preset('hysteresis_low'));
         var high = select(id('hysteresis_high'), t('hysteresis_high'), threshold('hysteresis_high', 0, 2.6), preset('hysteresis_high'));
 
-        var period = el('input', {
-          id: id('radar_do_not_disturb_period'),
-          className: 'homey-form-input',
-          type: 'text',
-          placeholder: '22:00-06:00',
-          value: last.radar_do_not_disturb_period || '',
-        });
+        // Two native time pickers, so the period cannot be mistyped.
+        var periodParts = (last.radar_do_not_disturb_period || '').split('-');
+        var timeInput = function (key, value) {
+          return el('input', { id: id(key), className: 'homey-form-input', type: 'time', value: value || '' });
+        };
+        var periodStart = timeInput('radar_dnd_start', periodParts[0]);
+        var periodEnd = timeInput('radar_dnd_end', periodParts[1]);
         var periodGroup = el('div', { className: 'homey-form-group' }, [
-          el('label', { className: 'homey-form-label', for: period.id, text: t('radar_do_not_disturb_period') }),
-          period,
+          el('label', { className: 'homey-form-label', for: periodStart.id, text: t('radar_dnd_start') }),
+          periodStart,
+          el('label', { className: 'homey-form-label', for: periodEnd.id, text: t('radar_dnd_end') }),
+          periodEnd,
           el('p', { className: 'hint', text: t('period_hint') }),
         ]);
 
@@ -366,7 +384,11 @@
             radar_sensitivity: sensitivity.input.value,
             radar_do_not_disturb: dnd.input.value === 'true',
           };
-          if (period.value.trim()) result.radar_do_not_disturb_period = period.value.trim();
+          // Sent only when both times are set; "HH:mm" is what a time input delivers.
+          var time = /^([01][0-9]|2[0-3]):[0-5][0-9]/;
+          if (time.test(periodStart.value) && time.test(periodEnd.value)) {
+            result.radar_do_not_disturb_period = periodStart.value.slice(0, 5) + '-' + periodEnd.value.slice(0, 5);
+          }
           if (active.input.value !== '') result.active_brightness = Number(active.input.value);
           if (standby.input.value !== '') result.standby_brightness = Number(standby.input.value);
           if (canSetThresholds) {
@@ -454,6 +476,14 @@
               state.textContent = (err && err.message) || String(err);
             });
         }
+
+        var autoThresholds = document.getElementById('auto-thresholds');
+        Homey.get('auto_thresholds', function (err, value) {
+          if (!err) autoThresholds.checked = value === true;
+        });
+        autoThresholds.addEventListener('change', function () {
+          Homey.set('auto_thresholds', autoThresholds.checked, function () {});
+        });
 
         load().then(function () { Homey.ready(); });
 

@@ -6,7 +6,8 @@
     "firmware_not_started": "Das Thermostat hat das Update nicht abgerufen.",
     "firmware_stalled": "Die Übertragung ist bei __progress__ % stehen geblieben.",
     "firmware_version": "Das Thermostat meldet nach dem Update Version __installed__ statt __expected__.",
-    "firmware_no_key": "Der App fehlt der Homey-API-Schlüssel, um Firmware-Updates zu starten."
+    "firmware_no_key": "Der App fehlt der Homey-API-Schlüssel, um Firmware-Updates zu starten.",
+    "not_native": "Dieses Thermostat ist nicht über diese App gekoppelt."
   },
   "settings": {
     "title": "SONOFF Thermostat Core",
@@ -20,7 +21,7 @@
     "high": "Hoch",
     "radar_do_not_disturb": "Nicht stören",
     "radar_do_not_disturb_period": "Nicht-stören-Zeitraum",
-    "period_hint": "Format HH:mm-HH:mm, z. B. 22:00-06:00. Leer lassen, um den aktuellen Zeitraum beizubehalten.",
+    "period_hint": "In diesem Zeitraum schaltet das Radar das Display nicht ein, sofern „Nicht stören“ an ist.",
     "active_brightness": "Displayhelligkeit aktiv",
     "standby_brightness": "Displayhelligkeit im Standby",
     "unchanged": "Nicht ändern",
@@ -33,7 +34,7 @@
     "last_applied": "Zuletzt gesendet",
     "never": "Von hier wurde noch nichts gesendet.",
     "unavailable": "derzeit nicht erreichbar",
-    "note": "Bei Thermostaten, die mit dieser App gekoppelt sind, werden die Werte aus dem Gerät gelesen und nach dem Senden geprüft.",
+    "note": "Die Werte werden aus den Thermostaten gelesen und nach dem Senden geprüft. Dieselben Einstellungen findest du auch am Gerät unter „Erweiterte Einstellungen“.",
     "on": "An",
     "off": "Aus",
     "confirmed": "Übernommen – aus dem Thermostat zurückgelesen.",
@@ -72,13 +73,20 @@
     "fw_no_key": "Zum Installieren fehlt der App der Homey-API-Schlüssel (siehe oben). Alternativ: Gerät in Homey öffnen → Einstellungen → Firmware-Update.",
     "fw_key_hint": "Damit die App Firmware-Updates starten darf, braucht sie einen Homey-API-Schlüssel mit dem Recht, Geräte zu verwalten (my.homey.app → Einstellungen → API-Schlüssel).",
     "fw_key_placeholder": "API-Schlüssel",
-    "fw_key_save": "API-Schlüssel speichern"
+    "fw_key_save": "API-Schlüssel speichern",
+    "radar_dnd_start": "Nicht stören ab",
+    "radar_dnd_end": "Nicht stören bis",
+    "not_native": "Dieses Thermostat ist nicht über diese App gekoppelt. Entferne es in Homey und füge es über „Zonoff Thermostat“ neu hinzu, um es hier einzustellen und Firmware-Updates zu erhalten.",
+    "options_title": "Neue Thermostate",
+    "auto_thresholds": "Empfohlene Regelschwellen automatisch setzen",
+    "auto_thresholds_hint": "Stellt neu hinzugefügte Thermostate von der Werkseinstellung (−2 / +2 °C) auf Start −0,4 °C / Stopp +0,0 °C. Das passt zu träger Fußbodenheizung; bei Heizkörpern oder einem direkt geschalteten Kessel kann ein so enger Bereich zu häufigem Schalten führen."
   },
   "notifications": {
     "firmware_published": "Zonoff Thermostat: Für den SONOFF Thermostat Core wurde Firmware __version__ veröffentlicht. Die App muss aktualisiert werden, um sie zu installieren.",
     "firmware_available": "__name__: Firmware __installed__ installiert, Version __version__ ist verfügbar. Installieren unter Apps → Zonoff Thermostat → Einstellungen.",
     "thresholds_applied": "__name__: Regelschwellen auf Start −0,4 °C / Stopp +0,0 °C gestellt (Werkseinstellung war −2 / +2 °C).",
-    "thresholds_failed": "__name__: Die Regelschwellen konnten nicht umgestellt werden – es gilt noch die Werkseinstellung −2 / +2 °C. Bitte in den App-Einstellungen prüfen."
+    "thresholds_failed": "__name__: Die Regelschwellen konnten nicht umgestellt werden – es gilt noch die Werkseinstellung −2 / +2 °C. Bitte in den App-Einstellungen prüfen.",
+    "thresholds_factory": "__name__: Es gilt die Werkseinstellung der Regelschwellen (−2 / +2 °C) – das Thermostat heizt bis 2 °C über den Sollwert. Anpassen in den Geräteeinstellungen unter „Heizregelung“."
   },
   "device": {
     "firmware_current": "aktuell",

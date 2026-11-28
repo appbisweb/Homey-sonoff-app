@@ -28,6 +28,12 @@ const CLASS_CUSTOM_INDICATOR = 'heater';
 const formatTemperature = value => `${Math.round(value * 10) / 10}°`;
 // Dropdown ids of the threshold settings: "-0.4", "0", "1.2"
 const thresholdId = value => String(Math.round(value * 10) / 10);
+// "22:07" -> "22:00", the nearest entry of the time dropdowns
+const toQuarterHour = time => {
+  const [hours, minutes] = time.split(':').map(Number);
+  const total = (Math.round((hours * 60 + minutes) / 15) * 15) % 1440;
+  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+};
 
 // Limits as published by zigbee-herdsman-converters for this device.
 const HYSTERESIS_LOW = { min: -2.6, max: -0.2 };
@@ -178,7 +184,8 @@ class TpWgzbaDevice extends ZigBeeDevice {
     for (const key of DIRECT_SETTINGS) if (config[key] !== undefined) settings[key] = config[key];
     for (const key of THRESHOLD_SETTINGS) if (typeof config[key] === 'number') settings[key] = thresholdId(config[key]);
     if (config.radar_do_not_disturb_period) {
-      [settings.radar_dnd_start, settings.radar_dnd_end] = config.radar_do_not_disturb_period.split('-');
+      // The device settings offer quarter hours; other times are shown rounded.
+      [settings.radar_dnd_start, settings.radar_dnd_end] = config.radar_do_not_disturb_period.split('-').map(toQuarterHour);
     }
     if (config.firmware) {
       const date = formatDateCode(config.firmware_date_code);
@@ -221,15 +228,22 @@ class TpWgzbaDevice extends ZigBeeDevice {
   }
 
   /**
-   * Runs once after pairing: replaces the factory heating thresholds (-2/+2 °C,
-   * which let the room heat 2 °C beyond the target) with the recommended ones
-   * and tells the user if a newer firmware is shipped with the app.
+   * Runs once after pairing. The factory heating thresholds (-2/+2 °C) let the
+   * room heat 2 °C beyond the target: the user is told about it, or – if enabled
+   * in the app settings – they are replaced by the recommended ones. Also tells
+   * the user if a newer firmware is shipped with the app.
    */
   async _setupNewDevice() {
     const config = await this.readConfig();
     const name = this.getName();
 
-    if (config.hysteresis_low === FACTORY_THRESHOLDS.hysteresis_low && config.hysteresis_high === FACTORY_THRESHOLDS.hysteresis_high) {
+    const factory = config.hysteresis_low === FACTORY_THRESHOLDS.hysteresis_low && config.hysteresis_high === FACTORY_THRESHOLDS.hysteresis_high;
+    if (factory && this.homey.settings.get('auto_thresholds') !== true) {
+      // Changing how the heating is controlled is left to the user unless enabled in the app settings.
+      await this.homey.notifications.createNotification({
+        excerpt: this.homey.__('notifications.thresholds_factory', { name }),
+      }).catch(this.error);
+    } else if (factory) {
       await this.writeConfig(RECOMMENDED_THRESHOLDS);
       const after = await this.readConfig();
       const applied = after.hysteresis_low === RECOMMENDED_THRESHOLDS.hysteresis_low && after.hysteresis_high === RECOMMENDED_THRESHOLDS.hysteresis_high;

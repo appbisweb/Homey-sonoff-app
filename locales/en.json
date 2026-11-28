@@ -6,7 +6,8 @@
     "firmware_not_started": "The thermostat did not request the update.",
     "firmware_stalled": "The transfer stalled at __progress__ %.",
     "firmware_version": "After the update the thermostat reports version __installed__ instead of __expected__.",
-    "firmware_no_key": "The app has no Homey API key to start firmware updates."
+    "firmware_no_key": "The app has no Homey API key to start firmware updates.",
+    "not_native": "This thermostat is not paired with this app."
   },
   "settings": {
     "title": "SONOFF Thermostat Core",
@@ -20,7 +21,7 @@
     "high": "High",
     "radar_do_not_disturb": "Do not disturb",
     "radar_do_not_disturb_period": "Do not disturb period",
-    "period_hint": "Format HH:mm-HH:mm, e.g. 22:00-06:00. Leave empty to keep the current period.",
+    "period_hint": "During this period the radar does not wake the display while “Do not disturb” is on.",
     "active_brightness": "Display brightness when active",
     "standby_brightness": "Display brightness in standby",
     "unchanged": "Do not change",
@@ -33,7 +34,7 @@
     "last_applied": "Last sent",
     "never": "Nothing has been sent from here yet.",
     "unavailable": "currently unavailable",
-    "note": "For thermostats paired with this app the values are read from the device and verified after sending.",
+    "note": "Values are read from the thermostats and verified after sending. The same settings are available on the device under “Advanced settings”.",
     "on": "On",
     "off": "Off",
     "confirmed": "Applied – read back from the thermostat.",
@@ -72,13 +73,20 @@
     "fw_no_key": "The app has no Homey API key to install it (see above). Alternatively: open the device in Homey → Settings → Firmware update.",
     "fw_key_hint": "To start firmware updates the app needs a Homey API key that may manage devices (my.homey.app → Settings → API Keys).",
     "fw_key_placeholder": "API key",
-    "fw_key_save": "Save API key"
+    "fw_key_save": "Save API key",
+    "radar_dnd_start": "Do not disturb from",
+    "radar_dnd_end": "Do not disturb until",
+    "not_native": "This thermostat is not paired with this app. Remove it in Homey and add it again via “Zonoff Thermostat” to configure it here and to receive firmware updates.",
+    "options_title": "New thermostats",
+    "auto_thresholds": "Apply recommended heating thresholds automatically",
+    "auto_thresholds_hint": "Changes newly added thermostats from the factory setting (−2 / +2 °C) to start −0.4 °C / stop +0.0 °C. This suits slow underfloor heating; with radiators or a directly switched boiler such a narrow band can cause frequent switching."
   },
   "notifications": {
     "firmware_published": "Zonoff Thermostat: firmware __version__ has been published for the SONOFF Thermostat Core. The app needs to be updated to install it.",
     "firmware_available": "__name__: firmware __installed__ is installed, version __version__ is available. Install it under Apps → Zonoff Thermostat → Settings.",
     "thresholds_applied": "__name__: heating thresholds set to start −0.4 °C / stop +0.0 °C (factory setting was −2 / +2 °C).",
-    "thresholds_failed": "__name__: the heating thresholds could not be changed – the factory setting −2 / +2 °C is still active. Please check the app settings."
+    "thresholds_failed": "__name__: the heating thresholds could not be changed – the factory setting −2 / +2 °C is still active. Please check the app settings.",
+    "thresholds_factory": "__name__: the factory heating thresholds (−2 / +2 °C) are active – the thermostat heats up to 2 °C above the target. Change them in the device settings under “Heating control”."
   },
   "device": {
     "firmware_current": "up to date",
