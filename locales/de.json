@@ -63,7 +63,7 @@
     "fw_install": "Firmware __version__ installieren",
     "fw_confirm": "Firmware auf „__name__“ installieren? Das dauert 10–20 Minuten. Das Thermostat regelt währenddessen weiter und startet am Ende kurz neu. Bitte in dieser Zeit nicht stromlos machen.",
     "fw_not_native": "Firmware-Updates gibt es nur für Thermostate, die über diese App hinzugefügt wurden (Gerät in Homey entfernen und über „Zonoff Thermostat“ neu hinzufügen).",
-    "fw_queued": "Update eingereiht – wartet auf ein anderes Thermostat.",
+    "fw_queued": "Update eingereiht…",
     "fw_starting": "Update angefordert – das Thermostat beginnt in den nächsten Minuten mit dem Laden.",
     "fw_installing": "Firmware wird übertragen:",
     "fw_finishing": "Übertragen – das Thermostat startet neu und meldet sich zurück…",

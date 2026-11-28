@@ -140,7 +140,9 @@
         ].filter(Boolean).join(' · ');
         box.appendChild(el('h2', { text: t('fw_title') + ' ' + bundled.version }));
         box.appendChild(el('p', { className: 'meta', text: t('fw_bundled') + (dates ? ' · ' + dates : '') }));
-        if (bundled.changelog) box.appendChild(el('p', { className: 'changelog', text: bundled.changelog }));
+        // The changelog repeats the version in its first line; the heading already shows it.
+        var changelog = (bundled.changelog || '').replace(/^Firmware [0-9.]+\s*\n/, '');
+        if (changelog) box.appendChild(el('p', { className: 'changelog', text: changelog }));
 
         var online = el('p', { className: 'status' });
         var showOnline = function (data) {
@@ -218,7 +220,8 @@
           state.textContent = t('fw_not_native');
           return block;
         }
-        if (!thermostat.updateAvailable && !thermostat.update) {
+        var running = thermostat.update && ACTIVE_STATES.indexOf(thermostat.update.state) !== -1;
+        if (!thermostat.updateAvailable && !running) {
           state.className = 'status ok';
           state.textContent = t('fw_current');
           return block;
