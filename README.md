@@ -78,7 +78,7 @@ Werkseinstellung (−2 / +2 °C) auf Start −0,4 °C / Stopp +0,0 °C und melde
 der Homey-Zeitleiste, ob das geklappt hat und ob ein Firmware-Update ansteht.
 
 **Achtung:** Die App nicht deinstallieren und nicht mit `homey app run`
-starten – dabei würden die gekoppelten Thermostate aus Homey entfernt.
+starten – dabei können die gekoppelten Thermostate aus Homey entfernt werden.
 Aktualisieren immer mit `homey app install`.
 
 ## Grenzen
