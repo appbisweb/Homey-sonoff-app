@@ -1,0 +1,14 @@
+{
+  "type": "string",
+  "title": {
+    "en": "Status (target, temperature, heating)",
+    "de": "Status (Soll, Ist, Heizen)"
+  },
+  "desc": {
+    "en": "Text for the device tile: target and/or measured temperature, with a flame while heating.",
+    "de": "Text für die Gerätekachel: Soll- und/oder Ist-Temperatur, mit Flamme während des Heizens."
+  },
+  "getable": true,
+  "setable": false,
+  "uiComponent": null
+}

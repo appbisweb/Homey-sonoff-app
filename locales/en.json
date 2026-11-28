@@ -79,5 +79,10 @@
     "firmware_available": "__name__: firmware __installed__ is installed, version __version__ is available. Install it under Apps → Zonoff Thermostat → Settings.",
     "thresholds_applied": "__name__: heating thresholds set to start −0.4 °C / stop +0.0 °C (factory setting was −2 / +2 °C).",
     "thresholds_failed": "__name__: the heating thresholds could not be changed – the factory setting −2 / +2 °C is still active. Please check the app settings."
+  },
+  "device": {
+    "firmware_current": "up to date",
+    "firmware_available": "version __version__ available",
+    "not_applied": "The thermostat did not accept these settings: __keys__"
   }
 }

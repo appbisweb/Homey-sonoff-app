@@ -8,6 +8,10 @@ const {
 const FirmwareManager = require('./lib/FirmwareManager');
 
 const APPLIED_KEY = 'applied';
+// Homey API key (my.homey.app → Settings → API Keys). The app's own API
+// session may not start firmware updates or change a device's tile indicator.
+const API_KEY = 'api_key';
+const KEY_REQUEST_TIMEOUT_MS = 120000;
 const DRIVER_ID = 'tp-wgzba';
 const READ_CONFIG_TIMEOUT_MS = 12000;
 // Settings that need a confirmed write and are only offered for thermostats paired with this app.
@@ -70,6 +74,54 @@ class ZonoffApp extends Homey.App {
         token: device.data.token,
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /**
+   * Call Homey's Web API with the stored API key.
+   * Throws if no key is stored or the key lacks the required right.
+   */
+  async callWithKey(method, path, body) {
+    const key = this.homey.settings.get(API_KEY);
+    if (!key) throw new Error(this.homey.__('errors.firmware_no_key'));
+
+    const baseUrl = await this.homey.api.getLocalUrl();
+    const response = await fetch(`${baseUrl}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: method === 'GET' ? undefined : JSON.stringify(body || {}),
+      signal: AbortSignal.timeout(KEY_REQUEST_TIMEOUT_MS),
+    });
+    const text = await response.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch (err) {
+      data = null;
+    }
+    if (!response.ok) {
+      throw new Error((data && (data.error_description || data.error || data.message)) || `HTTP ${response.status}`);
+    }
+    return data;
+  }
+
+  get hasApiKey() {
+    return Boolean(this.homey.settings.get(API_KEY));
+  }
+
+  /**
+   * Choose which capability the device tile shows (null = Homey's default).
+   * Returns false if the app is not allowed to change it.
+   */
+  async setDeviceIndicator(token, capabilityId) {
+    try {
+      const thermostat = (await this._findThermostats()).find(item => item.token === token);
+      if (!thermostat) return false;
+      await this.callWithKey('PUT', `/api/manager/devices/device/${thermostat.id}`, { uiIndicator: capabilityId });
+      return true;
+    } catch (err) {
+      this.error('Could not set the tile indicator:', err.message);
+      return false;
+    }
   }
 
   /**
@@ -233,6 +285,8 @@ class ZonoffApp extends Homey.App {
 
     await device.writeConfig(wanted);
     const current = await this._readCurrent(thermostat);
+    // Keep the device's own settings page in Homey in step.
+    device.syncSettings().catch(err => this.error(`[${thermostat.name}] settings sync failed:`, err.message));
 
     let delivery = 'unknown';
     if (current) {
@@ -270,6 +324,9 @@ class ZonoffApp extends Homey.App {
         .filter(item => item.name.toLowerCase().includes(String(query || '').toLowerCase()))
         .map(item => ({ id: item.id, name: item.name, description: item.zone || undefined }));
     });
+
+    this.homey.flow.getConditionCard('tpwgzba_is_heating')
+      .registerRunListener(async args => args.device.getCapabilityValue('tpwgzba_heating') === true);
 
     card.registerRunListener(async args => {
       const result = await this.applySettings(args.thermostat.id, {

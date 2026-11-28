@@ -1,0 +1,27 @@
+{
+  "triggers": [
+    {
+      "id": "tpwgzba_heating_true",
+      "title": {
+        "en": "Heating started",
+        "de": "Das Heizen wurde gestartet"
+      }
+    },
+    {
+      "id": "tpwgzba_heating_false",
+      "title": {
+        "en": "Heating stopped",
+        "de": "Das Heizen wurde beendet"
+      }
+    }
+  ],
+  "conditions": [
+    {
+      "id": "tpwgzba_is_heating",
+      "title": {
+        "en": "Is !{{heating|not heating}}",
+        "de": "Heizt !{{gerade|gerade nicht}}"
+      }
+    }
+  ]
+}

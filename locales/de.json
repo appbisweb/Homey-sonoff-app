@@ -79,5 +79,10 @@
     "firmware_available": "__name__: Firmware __installed__ installiert, Version __version__ ist verfügbar. Installieren unter Apps → Zonoff Thermostat → Einstellungen.",
     "thresholds_applied": "__name__: Regelschwellen auf Start −0,4 °C / Stopp +0,0 °C gestellt (Werkseinstellung war −2 / +2 °C).",
     "thresholds_failed": "__name__: Die Regelschwellen konnten nicht umgestellt werden – es gilt noch die Werkseinstellung −2 / +2 °C. Bitte in den App-Einstellungen prüfen."
+  },
+  "device": {
+    "firmware_current": "aktuell",
+    "firmware_available": "Version __version__ verfügbar",
+    "not_applied": "Das Thermostat hat diese Einstellungen nicht übernommen: __keys__"
   }
 }

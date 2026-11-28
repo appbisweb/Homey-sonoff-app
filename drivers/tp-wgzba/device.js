@@ -6,10 +6,28 @@ const { SonoffTpWgzbaCluster, ELEMENT } = require('../../lib/SonoffTpWgzbaCluste
 const {
   SENSITIVITY, BRIGHTNESS_RANGE, FACTORY_THRESHOLDS, RECOMMENDED_THRESHOLDS, parsePeriod,
 } = require('../../lib/tpwgzba');
-const { parseVersion } = require('../../lib/firmware');
+const { parseVersion, formatDateCode } = require('../../lib/firmware');
 
 const SETPOINT_POLL_INTERVAL_MS = 5 * 60 * 1000;
+const HEATING_POLL_INTERVAL_MS = 60 * 1000;
+const SETTINGS_SYNC_INTERVAL_MS = 30 * 60 * 1000;
 const READ_TIMEOUT_MS = 8000;
+
+const CAPABILITY_HEATING = 'tpwgzba_heating';
+const CAPABILITY_STATUS = 'tpwgzba_status';
+
+// Device settings that map 1:1 to a value of writeConfig()/readConfig().
+const DIRECT_SETTINGS = ['radar_detection', 'radar_sensitivity', 'radar_do_not_disturb', 'active_brightness', 'standby_brightness'];
+const THRESHOLD_SETTINGS = ['hysteresis_low', 'hysteresis_high'];
+
+// Homey fixes the tile indicator of the class "thermostat"; a custom status
+// text is only possible while the device is listed with another class.
+const CLASS_HOMEY_INDICATOR = 'thermostat';
+const CLASS_CUSTOM_INDICATOR = 'heater';
+
+const formatTemperature = value => `${Math.round(value * 10) / 10}°`;
+// Dropdown ids of the threshold settings: "-0.4", "0", "1.2"
+const thresholdId = value => String(Math.round(value * 10) / 10);
 
 // Limits as published by zigbee-herdsman-converters for this device.
 const HYSTERESIS_LOW = { min: -2.6, max: -0.2 };
@@ -37,10 +55,18 @@ class TpWgzbaDevice extends ZigBeeDevice {
   async onNodeInit({ zclNode }) {
     const thermostat = zclNode.endpoints[1].clusters[CLUSTER.THERMOSTAT.NAME];
 
+    // Devices paired with an earlier version of the driver get the new capabilities.
+    for (const capability of [CAPABILITY_HEATING, CAPABILITY_STATUS]) {
+      if (!this.hasCapability(capability)) await this.addCapability(capability);
+    }
+
     this.registerCapability('measure_temperature', CLUSTER.THERMOSTAT, {
       get: 'localTemperature',
       report: 'localTemperature',
-      reportParser: value => Math.round(value / 10) / 10,
+      reportParser: value => {
+        this._statusSoon();
+        return Math.round(value / 10) / 10;
+      },
       getOpts: { getOnStart: true },
     });
 
@@ -48,12 +74,18 @@ class TpWgzbaDevice extends ZigBeeDevice {
     this.registerCapability('target_temperature', CLUSTER.THERMOSTAT, {
       get: 'occupiedHeatingSetpoint',
       report: 'occupiedHeatingSetpoint',
-      reportParser: value => Math.round(value / 50) / 2,
+      reportParser: value => {
+        this._statusSoon();
+        return Math.round(value / 50) / 2;
+      },
       getOpts: { getOnStart: true, pollInterval: SETPOINT_POLL_INTERVAL_MS },
     });
 
     this.registerCapabilityListener('target_temperature', async value => {
       await thermostat.writeAttributes({ occupiedHeatingSetpoint: Math.round(value * 100) });
+      this._statusSoon();
+      // A new target can switch the heating on or off right away.
+      this.homey.setTimeout(() => this._pollHeating().catch(() => {}), 5000);
     });
 
     if (this.isFirstInit()) {
@@ -67,7 +99,124 @@ class TpWgzbaDevice extends ZigBeeDevice {
       }]).catch(err => this.error('Could not configure temperature reporting', err));
 
       // Not awaited: pairing should not wait for (or fail on) these extra steps.
-      this._setupNewDevice().catch(err => this.error('Setup of new thermostat failed', err));
+      this._setupNewDevice()
+        .catch(err => this.error('Setup of new thermostat failed', err))
+        .then(() => this.syncSettings().catch(() => {}));
+    }
+
+    // Heating state (relay) for the flame on the tile, the "Heating" sensor and Insights.
+    this._heatingTimer = this.homey.setInterval(() => this._pollHeating().catch(() => {}), HEATING_POLL_INTERVAL_MS);
+    this._syncTimer = this.homey.setInterval(() => this.syncSettings().catch(() => {}), SETTINGS_SYNC_INTERVAL_MS);
+    this.homey.setTimeout(() => {
+      this._pollHeating().catch(() => {});
+      this.syncSettings().catch(err => this.error('Initial settings sync failed', err.message));
+      this._applyDisplayMode(this.getSetting('status_display')).catch(err => this.error('Could not apply status display', err.message));
+    }, 4000);
+  }
+
+  onDeleted() {
+    this.homey.clearInterval(this._heatingTimer);
+    this.homey.clearInterval(this._syncTimer);
+    if (super.onDeleted) super.onDeleted();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Tile status and heating state
+   * ------------------------------------------------------------------ */
+
+  async _pollHeating() {
+    const cluster = this.zclNode.endpoints[1].clusters[CLUSTER.THERMOSTAT.NAME];
+    const { runningState } = await cluster.readAttributes(['runningState'], { timeout: READ_TIMEOUT_MS });
+    if (!runningState || typeof runningState.getBits !== 'function') return;
+    const heating = runningState.getBits().includes('heat');
+    if (this.getCapabilityValue(CAPABILITY_HEATING) !== heating) {
+      await this.setCapabilityValue(CAPABILITY_HEATING, heating);
+    }
+    await this._updateStatus();
+  }
+
+  /** Update the status text shortly after capability values have settled. */
+  _statusSoon() {
+    this.homey.clearTimeout(this._statusTimer);
+    this._statusTimer = this.homey.setTimeout(() => this._updateStatus().catch(() => {}), 1500);
+  }
+
+  /** Text shown as tile indicator: "🔥 22.5° • 21.9°" (target • measured). */
+  async _updateStatus() {
+    const mode = this.getSetting('status_display');
+    const target = this.getCapabilityValue('target_temperature');
+    const measured = this.getCapabilityValue('measure_temperature');
+    const parts = [];
+    if (mode !== 'measured' && typeof target === 'number') parts.push(formatTemperature(target));
+    if (mode !== 'target' && typeof measured === 'number') parts.push(formatTemperature(measured));
+    if (!parts.length) return;
+    const text = `${this.getCapabilityValue(CAPABILITY_HEATING) === true ? '🔥 ' : ''}${parts.join(' • ')}`;
+    if (this.getCapabilityValue(CAPABILITY_STATUS) !== text) await this.setCapabilityValue(CAPABILITY_STATUS, text);
+  }
+
+  /** Switch between Homey's own thermostat indicator and the status text. */
+  async _applyDisplayMode(mode) {
+    const custom = mode !== 'homey';
+    const deviceClass = custom ? CLASS_CUSTOM_INDICATOR : CLASS_HOMEY_INDICATOR;
+    if (this.getClass() !== deviceClass) {
+      await this.setClass(deviceClass);
+      this.log('device class set to', deviceClass);
+    }
+    await this._updateStatus();
+    const done = await this.homey.app.setDeviceIndicator(this.getData().token, custom ? CAPABILITY_STATUS : null);
+    if (!done) this.log('tile indicator not set by the app; choose it under "Status indicator" in the device settings');
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Device settings ("Advanced settings" of the device in Homey)
+   * ------------------------------------------------------------------ */
+
+  /** Show the values stored in the thermostat in the device settings. */
+  async syncSettings() {
+    const config = await this.readConfig();
+    const settings = {};
+    for (const key of DIRECT_SETTINGS) if (config[key] !== undefined) settings[key] = config[key];
+    for (const key of THRESHOLD_SETTINGS) if (typeof config[key] === 'number') settings[key] = thresholdId(config[key]);
+    if (config.radar_do_not_disturb_period) {
+      [settings.radar_dnd_start, settings.radar_dnd_end] = config.radar_do_not_disturb_period.split('-');
+    }
+    if (config.firmware) {
+      const date = formatDateCode(config.firmware_date_code);
+      settings.firmware_info = date ? `${config.firmware} (${date})` : config.firmware;
+      const { bundled } = this.homey.app.firmware;
+      const installed = parseVersion(config.firmware);
+      settings.firmware_update = bundled && installed !== null && installed < bundled.fileVersion
+        ? this.homey.__('device.firmware_available', { version: bundled.version })
+        : this.homey.__('device.firmware_current');
+    }
+    if (Object.keys(settings).length) await this.setSettings(settings);
+    return config;
+  }
+
+  async onSettings({ newSettings, changedKeys }) {
+    const values = {};
+    for (const key of changedKeys) {
+      if (DIRECT_SETTINGS.includes(key)) values[key] = newSettings[key];
+      if (THRESHOLD_SETTINGS.includes(key)) values[key] = Number(newSettings[key]);
+    }
+    if (changedKeys.includes('radar_dnd_start') || changedKeys.includes('radar_dnd_end')) {
+      values.radar_do_not_disturb_period = `${newSettings.radar_dnd_start}-${newSettings.radar_dnd_end}`;
+    }
+
+    if (Object.keys(values).length) {
+      await this.writeConfig(values);
+      // The device decides: only accept the settings if it reports them back.
+      const current = await this.readConfig();
+      const same = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 0.005 : a === b);
+      const rejected = Object.keys(values).filter(key => !same(current[key], values[key]));
+      if (rejected.length) throw new Error(this.homey.__('device.not_applied', { keys: rejected.join(', ') }));
+    }
+
+    if (changedKeys.includes('status_display')) {
+      // The new setting is only stored after this method returns.
+      this.homey.setTimeout(() => {
+        this._applyDisplayMode(newSettings.status_display).catch(err => this.error('Could not apply status display', err.message));
+      }, 500);
     }
   }
 
@@ -208,7 +357,9 @@ class TpWgzbaDevice extends ZigBeeDevice {
     // One attribute per frame keeps a rejected value from affecting the others.
     for (const [name, value] of Object.entries(attributes)) {
       this.log(`write ${name}=${JSON.stringify(value)}`);
-      await this._custom.writeAttributes({ [name]: value }, { timeout: READ_TIMEOUT_MS });
+      const response = await this._custom.writeAttributes({ [name]: value }, { timeout: READ_TIMEOUT_MS });
+      const failed = ((response && response.attributes) || []).find(record => record.status && record.status !== 'SUCCESS');
+      if (failed) throw new Error(`The thermostat rejected ${name} (${failed.status})`);
     }
     return Object.keys(values);
   }

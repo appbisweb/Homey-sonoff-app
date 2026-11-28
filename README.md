@@ -32,11 +32,29 @@ Quelle: [zigbee-herdsman-converters, `src/devices/sonoff.ts`](https://github.com
 
 ## Bedienung
 
-- **Homey-App → Mehr → Apps → Zonoff Thermostat → Zahnrad → Einstellungen:**
-  Liste aller TP-WGZBA-Thermostate. Die Werte werden aus dem Gerät gelesen;
-  nach dem Senden liest die App zurück und meldet, ob das Gerät sie übernommen
-  hat.
-- **Flow-Aktion „Radar eines Thermostats einstellen“.**
+**Am Gerät in Homey** (Gerät öffnen → Zahnrad → Erweiterte Einstellungen):
+
+- **Kachel in Homey / Statusanzeige:** Soll- und Ist-Temperatur, nur Ist, nur
+  Soll – jeweils mit 🔥, solange das Thermostat heizt – oder Homeys
+  Standardanzeige für Thermostate (Pfeil). Homey gibt die Anzeige der
+  Geräteklasse „Thermostat“ fest vor; für die eigenen Varianten führt die App
+  das Gerät deshalb als „Heizgerät“ und zeigt den Text der Fähigkeit
+  „Status (Soll, Ist, Heizen)“.
+- **Radar und Display:** Radar an/aus, Empfindlichkeit, Nicht stören mit
+  Zeitraum, Helligkeit aktiv/Standby.
+- **Heizregelung:** Start- und Stopp-Schwelle relativ zum Sollwert.
+- **Firmware:** installierte Version mit Datum, Hinweis auf Updates.
+
+Die Werte werden aus dem Thermostat gelesen (beim Start und alle 30 Minuten);
+Änderungen gelten erst als gespeichert, wenn das Gerät sie zurückmeldet.
+
+**Im Gerät sichtbar:** Sensor „Heizt“ (mit Verlauf in Insights) sowie die
+Flow-Karten „Das Heizen wurde gestartet/beendet“ und „Heizt gerade“.
+
+**In den App-Einstellungen** (Mehr → Apps → Zonoff Thermostat → Zahnrad):
+alle Thermostate auf einer Seite, Firmware-Prüfung und -Installation.
+
+**Flow-Aktion** „Radar eines Thermostats einstellen“.
 
 ## Firmware
 
@@ -49,9 +67,11 @@ Changelog), den installierten Stand jedes Thermostats und sucht einmal täglich
   Homey überträgt die Firmware per Zigbee-OTA (10–20 Minuten); die App zeigt
   den Fortschritt und prüft danach die vom Gerät gemeldete Version. Updates
   laufen nacheinander.
-- **API-Schlüssel:** Apps dürfen den Firmware-Stand lesen, aber kein Update
-  starten. Dafür braucht die App einen Homey-API-Schlüssel (my.homey.app →
-  Einstellungen → API-Schlüssel), der in den App-Einstellungen hinterlegt wird.
+- **API-Schlüssel:** Apps dürfen den Firmware-Stand lesen, aber weder ein
+  Update starten noch die Statusanzeige einer Gerätekachel setzen. Dafür
+  braucht die App einen Homey-API-Schlüssel (my.homey.app → Einstellungen →
+  API-Schlüssel) mit den Rechten „Updates“ und „Geräte“, der in den
+  App-Einstellungen hinterlegt wird.
   Ohne Schlüssel bleibt der Weg über Homey: Gerät → Einstellungen →
   Firmware-Update.
 - **Neue Firmware-Version einspielen:** Homey installiert nur Firmware, die in
