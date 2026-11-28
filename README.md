@@ -112,3 +112,13 @@ homey app install
 - `app.js` – Gerätesuche, Lesen/Schreiben, Flow-Karte
 - `api.js` – API für die Einstellungsseite
 - `settings/index.html` – Einstellungsseite
+
+## Lizenz und Hinweise
+
+Der Quellcode steht unter der [MIT-Lizenz](LICENSE). Nicht von der Lizenz
+erfasst sind die Firmware-Datei (SONOFF, unverändert aus den öffentlichen
+Zigbee-OTA-Verzeichnissen übernommen) und das Produktfoto (© SONOFF).
+
+Dies ist ein privates Projekt ohne Verbindung zu SONOFF oder Athom. Benutzung
+auf eigene Gefahr: Die App schreibt Regelparameter und Firmware auf
+Heizungsthermostate. Pull Requests sind deaktiviert.

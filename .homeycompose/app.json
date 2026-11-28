@@ -27,7 +27,7 @@
     "xlarge": "/assets/images/xlarge.png"
   },
   "author": {
-    "name": "Jan Luther"
+    "name": "appbisweb"
   },
   "api": {
     "getThermostats": {
