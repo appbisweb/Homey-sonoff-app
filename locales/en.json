@@ -1,10 +1,16 @@
 {
   "errors": {
-    "not_delivered": "The thermostat did not acknowledge the command."
+    "not_delivered": "The thermostat did not acknowledge the command.",
+    "firmware_not_native": "This thermostat is not paired with this app.",
+    "firmware_none": "Homey does not offer a firmware update for this thermostat.",
+    "firmware_not_started": "The thermostat did not request the update.",
+    "firmware_stalled": "The transfer stalled at __progress__ %.",
+    "firmware_version": "After the update the thermostat reports version __installed__ instead of __expected__.",
+    "firmware_no_key": "The app has no Homey API key to start firmware updates."
   },
   "settings": {
     "title": "SONOFF Thermostat Core",
-    "intro": "Radar, display and control settings for your TP-WGZBA thermostats.",
+    "intro": "Firmware, radar, display and control settings for your TP-WGZBA thermostats.",
     "loading": "Searching thermostats…",
     "none": "No TP-WGZBA thermostat found on this Homey.",
     "radar_detection": "Wake display on approach (radar)",
@@ -41,6 +47,37 @@
     "heating_on": "heating",
     "heating_off": "not heating",
     "recommended": "recommended",
-    "hysteresis_factory": "The thermostat still uses its factory thresholds (start −2.0 °C, stop +2.0 °C): it heats up to 2 °C above the target. The recommended values are preselected – they are applied with “Send to thermostat”."
+    "hysteresis_factory": "The thermostat still uses its factory thresholds (start −2.0 °C, stop +2.0 °C): it heats up to 2 °C above the target. The recommended values are preselected – they are applied with “Send to thermostat”.",
+    "fw_title": "Firmware",
+    "fw_bundled": "Included in this app",
+    "fw_build_date": "built",
+    "fw_published": "published",
+    "fw_check": "Check for new firmware now",
+    "fw_checking": "Checking…",
+    "fw_online_never": "Not yet checked online for new firmware.",
+    "fw_online_current": "No newer firmware has been published",
+    "fw_online_newer": "New firmware __version__ has been published. This app version does not include it yet – the app needs to be updated.",
+    "fw_online_error": "Online check failed:",
+    "fw_current": "Firmware is up to date.",
+    "fw_available": "Update to firmware __version__ available.",
+    "fw_install": "Install firmware __version__",
+    "fw_confirm": "Install firmware on “__name__”? This takes 10–20 minutes. The thermostat keeps controlling the heating and restarts briefly at the end. Do not cut its power during this time.",
+    "fw_not_native": "Firmware updates are only available for thermostats added through this app (remove the device in Homey and add it again via “Zonoff Thermostat”).",
+    "fw_queued": "Update queued – waiting for another thermostat.",
+    "fw_starting": "Update requested – the thermostat will start downloading within the next minutes.",
+    "fw_installing": "Transferring firmware:",
+    "fw_finishing": "Transferred – the thermostat restarts and reconnects…",
+    "fw_done": "Update installed.",
+    "fw_failed": "Update failed:",
+    "fw_no_key": "The app has no Homey API key to install it (see above). Alternatively: open the device in Homey → Settings → Firmware update.",
+    "fw_key_hint": "To start firmware updates the app needs a Homey API key that may manage devices (my.homey.app → Settings → API Keys).",
+    "fw_key_placeholder": "API key",
+    "fw_key_save": "Save API key"
+  },
+  "notifications": {
+    "firmware_published": "Zonoff Thermostat: firmware __version__ has been published for the SONOFF Thermostat Core. The app needs to be updated to install it.",
+    "firmware_available": "__name__: firmware __installed__ is installed, version __version__ is available. Install it under Apps → Zonoff Thermostat → Settings.",
+    "thresholds_applied": "__name__: heating thresholds set to start −0.4 °C / stop +0.0 °C (factory setting was −2 / +2 °C).",
+    "thresholds_failed": "__name__: the heating thresholds could not be changed – the factory setting −2 / +2 °C is still active. Please check the app settings."
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "de.appbisweb.zonoff",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "main": "app.js",
   "description": "Homey app for the SONOFF Thermostat Core (TP-WGZBA): radar, display and comfort settings",
@@ -9,5 +9,8 @@
     "homey-api": "^3.21.3",
     "homey-zigbeedriver": "^2.3.0",
     "zigbee-clusters": "^3.9.2"
+  },
+  "scripts": {
+    "firmware:update": "node scripts/update-firmware.js"
   }
 }

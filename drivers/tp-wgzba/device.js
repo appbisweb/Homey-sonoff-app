@@ -3,7 +3,10 @@
 const { ZigBeeDevice } = require('homey-zigbeedriver');
 const { CLUSTER } = require('zigbee-clusters');
 const { SonoffTpWgzbaCluster, ELEMENT } = require('../../lib/SonoffTpWgzbaCluster');
-const { SENSITIVITY, BRIGHTNESS_RANGE, parsePeriod } = require('../../lib/tpwgzba');
+const {
+  SENSITIVITY, BRIGHTNESS_RANGE, FACTORY_THRESHOLDS, RECOMMENDED_THRESHOLDS, parsePeriod,
+} = require('../../lib/tpwgzba');
+const { parseVersion } = require('../../lib/firmware');
 
 const SETPOINT_POLL_INTERVAL_MS = 5 * 60 * 1000;
 const READ_TIMEOUT_MS = 8000;
@@ -62,6 +65,37 @@ class TpWgzbaDevice extends ZigBeeDevice {
         maxInterval: 1800,
         minChange: 10,
       }]).catch(err => this.error('Could not configure temperature reporting', err));
+
+      // Not awaited: pairing should not wait for (or fail on) these extra steps.
+      this._setupNewDevice().catch(err => this.error('Setup of new thermostat failed', err));
+    }
+  }
+
+  /**
+   * Runs once after pairing: replaces the factory heating thresholds (-2/+2 °C,
+   * which let the room heat 2 °C beyond the target) with the recommended ones
+   * and tells the user if a newer firmware is shipped with the app.
+   */
+  async _setupNewDevice() {
+    const config = await this.readConfig();
+    const name = this.getName();
+
+    if (config.hysteresis_low === FACTORY_THRESHOLDS.hysteresis_low && config.hysteresis_high === FACTORY_THRESHOLDS.hysteresis_high) {
+      await this.writeConfig(RECOMMENDED_THRESHOLDS);
+      const after = await this.readConfig();
+      const applied = after.hysteresis_low === RECOMMENDED_THRESHOLDS.hysteresis_low && after.hysteresis_high === RECOMMENDED_THRESHOLDS.hysteresis_high;
+      this.log(`recommended thresholds ${applied ? 'applied' : 'NOT applied'}:`, after.hysteresis_low, after.hysteresis_high);
+      await this.homey.notifications.createNotification({
+        excerpt: this.homey.__(applied ? 'notifications.thresholds_applied' : 'notifications.thresholds_failed', { name }),
+      }).catch(this.error);
+    }
+
+    const { bundled } = this.homey.app.firmware;
+    const installed = parseVersion(config.firmware);
+    if (bundled && installed !== null && installed < bundled.fileVersion) {
+      await this.homey.notifications.createNotification({
+        excerpt: this.homey.__('notifications.firmware_available', { name, installed: config.firmware, version: bundled.version }),
+      }).catch(this.error);
     }
   }
 
@@ -84,7 +118,7 @@ class TpWgzbaDevice extends ZigBeeDevice {
       ], opts).catch(err => { this.error('read radar settings failed', err.message); return {}; }),
       this._custom.readAttributes(['temperatureControlThreshold'], opts)
         .catch(err => { this.error('read hysteresis failed', err.message); return {}; }),
-      this.zclNode.endpoints[1].clusters[CLUSTER.BASIC.NAME].readAttributes(['swBuildId'], opts)
+      this.zclNode.endpoints[1].clusters[CLUSTER.BASIC.NAME].readAttributes(['swBuildId', 'dateCode'], opts)
         .catch(err => { this.error('read firmware version failed', err.message); return {}; }),
       this.zclNode.endpoints[1].clusters[CLUSTER.THERMOSTAT.NAME].readAttributes(['runningState'], opts)
         .catch(err => { this.error('read running state failed', err.message); return {}; }),
@@ -106,6 +140,7 @@ class TpWgzbaDevice extends ZigBeeDevice {
       config.hysteresis_high = threshold[1].value / 100;
     }
     if (typeof basic.swBuildId === 'string') config.firmware = basic.swBuildId;
+    if (typeof basic.dateCode === 'string') config.firmware_date_code = basic.dateCode;
     if (state.runningState && typeof state.runningState.getBits === 'function') {
       config.heating = state.runningState.getBits().includes('heat');
     }

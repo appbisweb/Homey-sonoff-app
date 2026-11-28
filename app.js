@@ -5,6 +5,7 @@ const { HomeyAPI } = require('homey-api');
 const {
   MODEL_ID, ENDPOINT_ID, CLUSTER_ID, SETTINGS, buildWriteFrame,
 } = require('./lib/tpwgzba');
+const FirmwareManager = require('./lib/FirmwareManager');
 
 const APPLIED_KEY = 'applied';
 const DRIVER_ID = 'tp-wgzba';
@@ -21,6 +22,9 @@ class ZonoffApp extends Homey.App {
   async onInit() {
     this._sequence = Math.floor(Math.random() * 256);
     this._queue = Promise.resolve();
+
+    this.firmware = new FirmwareManager(this, DRIVER_ID);
+    this.firmware.start();
 
     this._registerFlowCards();
     this.log('Zonoff Thermostat app started');
@@ -103,13 +107,14 @@ class ZonoffApp extends Homey.App {
     return Promise.all(thermostats.map(async ({ token, ...thermostat }) => {
       const native = Boolean(this._getNativeDevice(token));
       const current = native ? await this._readCurrent({ token, name: thermostat.name }) : null;
-      return {
+      const item = {
         ...thermostat,
         firmware: (current && current.firmware) || thermostat.firmware,
         native,
         current,
         applied: applied[thermostat.id] || null,
       };
+      return { ...item, ...this.firmware.describe(item) };
     }));
   }
 

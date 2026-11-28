@@ -1,19 +1,25 @@
 {
   "id": "de.appbisweb.zonoff",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "compatibility": ">=12.2.0",
   "sdk": 3,
-  "platforms": ["local"],
+  "platforms": [
+    "local"
+  ],
   "name": {
     "en": "Zonoff Thermostat",
     "de": "Zonoff Thermostat"
   },
   "description": {
-    "en": "Radar and display settings for the SONOFF Thermostat Core (TP-WGZBA)",
-    "de": "Radar- und Displayeinstellungen für den SONOFF Thermostat Core (TP-WGZBA)"
+    "en": "Firmware updates, radar, display and control settings for the SONOFF Thermostat Core (TP-WGZBA)",
+    "de": "Firmware-Updates, Radar-, Display- und Regeleinstellungen für den SONOFF Thermostat Core (TP-WGZBA)"
   },
-  "category": ["climate"],
-  "permissions": ["homey:manager:api"],
+  "category": [
+    "climate"
+  ],
+  "permissions": [
+    "homey:manager:api"
+  ],
   "brandColor": "#1E88E5",
   "images": {
     "small": "/assets/images/small.png",
@@ -31,6 +37,22 @@
     "applySettings": {
       "method": "POST",
       "path": "/thermostats/:id"
+    },
+    "getFirmware": {
+      "method": "GET",
+      "path": "/firmware"
+    },
+    "checkFirmware": {
+      "method": "POST",
+      "path": "/firmware/check"
+    },
+    "getFirmwareJobs": {
+      "method": "GET",
+      "path": "/firmware/jobs"
+    },
+    "installFirmware": {
+      "method": "POST",
+      "path": "/thermostats/:id/firmware"
     }
   }
 }

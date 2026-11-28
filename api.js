@@ -10,4 +10,20 @@ module.exports = {
     return homey.app.applySettings(params.id, body);
   },
 
+  async getFirmware({ homey }) {
+    return homey.app.firmware.getOverview();
+  },
+
+  async checkFirmware({ homey }) {
+    return homey.app.firmware.checkOnline();
+  },
+
+  async getFirmwareJobs({ homey }) {
+    return homey.app.firmware.getJobs();
+  },
+
+  async installFirmware({ homey, params }) {
+    return homey.app.firmware.install(params.id);
+  },
+
 };

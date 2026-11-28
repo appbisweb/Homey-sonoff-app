@@ -37,17 +37,49 @@ Quelle: [zigbee-herdsman-converters, `src/devices/sonoff.ts`](https://github.com
   nach dem Senden liest die App zurück und meldet, ob das Gerät sie übernommen
   hat.
 - **Flow-Aktion „Radar eines Thermostats einstellen“.**
-- **Firmware:** Gerät in Homey öffnen → Einstellungen → Firmware-Update.
 
-## Firmware 1.0.5
+## Firmware
 
-Quelle: [zigpy-ota #377](https://github.com/zigpy/zigpy-ota/pull/377)
-(`SN-TLSR8258-TP-01-v1.0.5.ota`, Herstellercode `0x1286`, Image-Typ `0x200E`,
-Dateiversion `0x00001005`). Änderungen laut Einreichung:
+Die Einstellungsseite zeigt die in der App enthaltene Firmware (Version, Stand,
+Changelog), den installierten Stand jedes Thermostats und sucht einmal täglich
+(und auf Knopfdruck) im öffentlichen
+[Zigbee-OTA-Index](https://github.com/Koenkk/zigbee-OTA) nach neueren Versionen.
+
+- **Installieren:** Knopf „Firmware … installieren“ am jeweiligen Thermostat.
+  Homey überträgt die Firmware per Zigbee-OTA (10–20 Minuten); die App zeigt
+  den Fortschritt und prüft danach die vom Gerät gemeldete Version. Updates
+  laufen nacheinander.
+- **API-Schlüssel:** Apps dürfen den Firmware-Stand lesen, aber kein Update
+  starten. Dafür braucht die App einen Homey-API-Schlüssel (my.homey.app →
+  Einstellungen → API-Schlüssel), der in den App-Einstellungen hinterlegt wird.
+  Ohne Schlüssel bleibt der Weg über Homey: Gerät → Einstellungen →
+  Firmware-Update.
+- **Neue Firmware-Version einspielen:** Homey installiert nur Firmware, die in
+  der App enthalten ist. Meldet die App eine neuere veröffentlichte Version:
+
+  ```bash
+  npm run firmware:update   # lädt das Image, prüft Größe, SHA-512 und OTA-Header
+  homey app install
+  ```
+
+Enthalten ist 1.0.5 (Stand 12.10.2026, Quelle
+[zigpy-ota #377](https://github.com/zigpy/zigpy-ota/pull/377),
+`SN-TLSR8258-TP-01-v1.0.5.ota`, Herstellercode `0x1286`, Image-Typ `0x200E`):
 
 - Sollwert fällt bei aktivem Wochenplan um Mitternacht nicht mehr auf 5 °C,
 - verbesserte Temperaturkompensation: die gemeldete Temperatur springt beim
   Schalten des Heizrelais nicht mehr um 0,5–1,6 °C.
+
+## Neue Thermostate
+
+Über **Geräte → + → Zonoff Thermostat** hinzufügen (nicht als allgemeines
+Zigbee-Gerät). Beim ersten Anlernen stellt die App die Regelschwellen von der
+Werkseinstellung (−2 / +2 °C) auf Start −0,4 °C / Stopp +0,0 °C und meldet in
+der Homey-Zeitleiste, ob das geklappt hat und ob ein Firmware-Update ansteht.
+
+**Achtung:** Die App nicht deinstallieren und nicht mit `homey app run`
+starten – dabei würden die gekoppelten Thermostate aus Homey entfernt.
+Aktualisieren immer mit `homey app install`.
 
 ## Grenzen
 
@@ -75,6 +107,8 @@ homey app install
 - `drivers/tp-wgzba/` – Zigbee-Treiber, Firmware-Paket
 - `lib/SonoffTpWgzbaCluster.js` – Cluster `0xFC11` für `zigbee-clusters`
 - `lib/tpwgzba.js` – Wertprüfung und ZCL-Frame-Encoder (generisch gekoppelte Geräte)
+- `lib/firmware.js`, `lib/FirmwareManager.js` – Firmware-Stand, Online-Prüfung, Installation
+- `scripts/update-firmware.js` – neue Firmware-Version in die App aufnehmen
 - `app.js` – Gerätesuche, Lesen/Schreiben, Flow-Karte
 - `api.js` – API für die Einstellungsseite
 - `settings/index.html` – Einstellungsseite

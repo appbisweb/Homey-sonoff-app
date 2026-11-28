@@ -32,6 +32,17 @@
         opacity: 0.65;
         margin: 4px 0 0;
       }
+      .changelog {
+        font-size: 13px;
+        white-space: pre-line;
+        margin: 8px 0;
+      }
+      .firmware {
+        border-top: 1px solid var(--homey-color-mono-200, #ddd);
+        margin: 16px 0 0;
+        padding: 12px 0 0;
+      }
+      .firmware p { margin: 0 0 8px; font-size: 13px; }
       .note {
         font-size: 12px;
         opacity: 0.7;
@@ -46,6 +57,7 @@
     </header>
 
     <p id="state" data-i18n="settings.loading"></p>
+    <div id="firmware" class="thermostat" style="display:none"></div>
     <div id="list"></div>
     <button id="apply-all" class="homey-button-secondary-full" style="display:none" data-i18n="settings.apply_all"></button>
     <p class="note" data-i18n="settings.note"></p>
@@ -97,7 +109,178 @@
         };
       }
 
-      function buildCard(Homey, thermostat) {
+      var ACTIVE_STATES = ['queued', 'starting', 'installing', 'finishing'];
+      var pollTimer = null;
+      var jobViews = {}; // device id -> function(job)
+
+      function formatDate(value) {
+        if (!value) return null;
+        var date = new Date(value.length === 10 ? value + 'T12:00:00' : value);
+        return isNaN(date) ? value : date.toLocaleDateString();
+      }
+
+      function jobText(Homey, job) {
+        var t = function (key) { return Homey.__('settings.' + key); };
+        if (job.state === 'installing') return t('fw_installing') + ' ' + (job.progress === null ? '' : job.progress + ' %');
+        if (job.state === 'failed') return t('fw_failed') + ' ' + (job.error || '');
+        return t('fw_' + job.state);
+      }
+
+      function renderFirmware(Homey, overview) {
+        var t = function (key) { return Homey.__('settings.' + key); };
+        var box = document.getElementById('firmware');
+        box.textContent = '';
+        if (!overview || !overview.bundled) return;
+        box.style.display = '';
+
+        var bundled = overview.bundled;
+        var dates = [
+          bundled.buildDate ? t('fw_build_date') + ' ' + formatDate(bundled.buildDate) : null,
+          bundled.publishedDate ? t('fw_published') + ' ' + formatDate(bundled.publishedDate) : null,
+        ].filter(Boolean).join(' · ');
+        box.appendChild(el('h2', { text: t('fw_title') + ' ' + bundled.version }));
+        box.appendChild(el('p', { className: 'meta', text: t('fw_bundled') + (dates ? ' · ' + dates : '') }));
+        if (bundled.changelog) box.appendChild(el('p', { className: 'changelog', text: bundled.changelog }));
+
+        var online = el('p', { className: 'status' });
+        var showOnline = function (data) {
+          if (!data) {
+            online.className = 'status';
+            online.textContent = t('fw_online_never');
+          } else if (data.newerThanBundled) {
+            online.className = 'status warn';
+            online.textContent = t('fw_online_newer').replace('__version__', data.latest.version)
+              + (data.latest.releaseNotes ? ' ' + data.latest.releaseNotes : '');
+          } else if (data.error) {
+            online.className = 'status err';
+            online.textContent = t('fw_online_error') + ' ' + data.error;
+          } else {
+            online.className = 'status ok';
+            online.textContent = t('fw_online_current') + ' (' + new Date(data.checkedAt).toLocaleString() + ')';
+          }
+        };
+        showOnline(overview.online);
+
+        var check = el('button', { className: 'homey-button-secondary-full', text: t('fw_check') });
+        check.addEventListener('click', function () {
+          check.disabled = true;
+          online.className = 'status';
+          online.textContent = t('fw_checking');
+          api(Homey, 'POST', '/firmware/check', {})
+            .then(function (result) { showOnline(result.online); })
+            .catch(function (err) {
+              online.className = 'status err';
+              online.textContent = (err && err.message) || String(err);
+            })
+            .then(function () { check.disabled = false; });
+        });
+        box.appendChild(check);
+        box.appendChild(online);
+
+        // Starting an update needs a Homey API key; offer to store one if it is missing.
+        if (!overview.canInstall) {
+          var key = el('input', { className: 'homey-form-input', type: 'password', placeholder: t('fw_key_placeholder') });
+          var save = el('button', { className: 'homey-button-secondary-full', text: t('fw_key_save') });
+          var keyState = el('p', { className: 'status' });
+          save.addEventListener('click', function () {
+            if (!key.value.trim()) return;
+            Homey.set('api_key', key.value.trim(), function (err) {
+              if (err) {
+                keyState.className = 'status err';
+                keyState.textContent = (err && err.message) || String(err);
+                return;
+              }
+              window.location.reload();
+            });
+          });
+          box.appendChild(el('div', { className: 'firmware' }, [
+            el('p', { text: t('fw_key_hint') }),
+            el('div', { className: 'homey-form-group' }, [key]),
+            save,
+            keyState,
+          ]));
+        }
+      }
+
+      /** Firmware block of one thermostat card. */
+      function buildFirmwareBlock(Homey, thermostat, reload) {
+        var t = function (key) { return Homey.__('settings.' + key); };
+        var installedDate = formatDate(thermostat.firmwareDate);
+        var info = el('p', {
+          text: 'Firmware ' + (thermostat.firmware || '?')
+            + (installedDate ? ' (' + t('fw_build_date') + ' ' + installedDate + ')' : ''),
+        });
+        var state = el('p', { className: 'status' });
+        var block = el('div', { className: 'firmware' }, [info, state]);
+
+        if (!thermostat.native) {
+          state.className = 'status warn';
+          state.textContent = t('fw_not_native');
+          return block;
+        }
+        if (!thermostat.updateAvailable && !thermostat.update) {
+          state.className = 'status ok';
+          state.textContent = t('fw_current');
+          return block;
+        }
+
+        var button = el('button', {
+          className: 'homey-button-primary-full',
+          text: t('fw_install').replace('__version__', thermostat.updateVersion || ''),
+        });
+        var show = function (job) {
+          var active = job && ACTIVE_STATES.indexOf(job.state) !== -1;
+          var offer = thermostat.updateAvailable && thermostat.canInstall && !active && !(job && job.state === 'done');
+          button.style.display = offer ? '' : 'none';
+          if (!job) {
+            state.className = 'status warn';
+            state.textContent = t('fw_available').replace('__version__', thermostat.updateVersion || '')
+              + (thermostat.canInstall ? '' : ' ' + t('fw_no_key'));
+            return;
+          }
+          state.className = 'status ' + (job.state === 'done' ? 'ok' : job.state === 'failed' ? 'err' : '');
+          state.textContent = jobText(Homey, job);
+        };
+        show(thermostat.update);
+        jobViews[thermostat.id] = show;
+
+        button.addEventListener('click', function () {
+          Homey.confirm(t('fw_confirm').replace('__name__', thermostat.name), 'warning', function (err, yes) {
+            if (err || !yes) return;
+            button.disabled = true;
+            api(Homey, 'POST', '/thermostats/' + thermostat.id + '/firmware', {})
+              .then(function (job) { show(job); startPolling(Homey, reload); })
+              .catch(function (error) {
+                state.className = 'status err';
+                state.textContent = (error && error.message) || String(error);
+              })
+              .then(function () { button.disabled = false; });
+          });
+        });
+        block.appendChild(button);
+        return block;
+      }
+
+      /** Poll the firmware jobs while one is running; reload the list when all are finished. */
+      function startPolling(Homey, reload) {
+        if (pollTimer) return;
+        pollTimer = setInterval(function () {
+          api(Homey, 'GET', '/firmware/jobs').then(function (jobs) {
+            var active = false;
+            Object.keys(jobs).forEach(function (id) {
+              if (jobViews[id]) jobViews[id](jobs[id]);
+              if (ACTIVE_STATES.indexOf(jobs[id].state) !== -1) active = true;
+            });
+            if (!active) {
+              clearInterval(pollTimer);
+              pollTimer = null;
+              reload();
+            }
+          }).catch(function () {});
+        }, 5000);
+      }
+
+      function buildCard(Homey, thermostat, reload) {
         var t = function (key) { return Homey.__('settings.' + key); };
         // Values read from the device win over what was last sent from here.
         var read = thermostat.current || {};
@@ -228,6 +411,7 @@
           parts.push(el('p', { className: 'hint', text: t('hysteresis_hint') }));
         }
         parts.push(button, status);
+        parts.push(buildFirmwareBlock(Homey, thermostat, reload));
         var card = el('div', { className: 'thermostat' }, parts);
         cards.push({ apply: apply });
         return card;
@@ -238,22 +422,37 @@
         var list = document.getElementById('list');
         var applyAll = document.getElementById('apply-all');
 
-        api(Homey, 'GET', '/thermostats')
-          .then(function (thermostats) {
-            if (!thermostats.length) {
-              state.textContent = Homey.__('settings.none');
-              return;
-            }
-            state.style.display = 'none';
-            thermostats.forEach(function (thermostat) {
-              list.appendChild(buildCard(Homey, thermostat));
+        function load() {
+          api(Homey, 'GET', '/firmware')
+            .then(function (overview) { renderFirmware(Homey, overview); })
+            .catch(function () {});
+
+          return api(Homey, 'GET', '/thermostats')
+            .then(function (thermostats) {
+              list.textContent = '';
+              cards = [];
+              jobViews = {};
+              if (!thermostats.length) {
+                state.style.display = '';
+                state.textContent = Homey.__('settings.none');
+                return;
+              }
+              state.style.display = 'none';
+              var active = false;
+              thermostats.forEach(function (thermostat) {
+                list.appendChild(buildCard(Homey, thermostat, load));
+                if (thermostat.update && ACTIVE_STATES.indexOf(thermostat.update.state) !== -1) active = true;
+              });
+              applyAll.style.display = thermostats.length > 1 ? '' : 'none';
+              if (active) startPolling(Homey, load);
+            })
+            .catch(function (err) {
+              state.style.display = '';
+              state.textContent = (err && err.message) || String(err);
             });
-            if (thermostats.length > 1) applyAll.style.display = '';
-          })
-          .catch(function (err) {
-            state.textContent = (err && err.message) || String(err);
-          })
-          .then(function () { Homey.ready(); });
+        }
+
+        load().then(function () { Homey.ready(); });
 
         applyAll.addEventListener('click', function () {
           applyAll.disabled = true;
