@@ -1,9 +1,9 @@
 'use strict';
 
 const Homey = require('homey');
-const { HomeyAPI } = require('homey-api');
 const { MODEL_ID } = require('./lib/tpwgzba');
 const FirmwareManager = require('./lib/FirmwareManager');
+const { request } = require('./lib/http');
 
 const APPLIED_KEY = 'applied';
 // Homey API key (my.homey.app → Settings → API Keys). The app's own API
@@ -12,6 +12,10 @@ const API_KEY = 'api_key';
 const KEY_REQUEST_TIMEOUT_MS = 120000;
 const DRIVER_ID = 'tp-wgzba';
 const READ_CONFIG_TIMEOUT_MS = 12000;
+// The thermostat list is reused for a few seconds, e.g. while typing in a Flow card.
+const LIST_CACHE_MS = 5000;
+// Same budget the Web API client gave these reads.
+const LIST_TIMEOUT_MS = 10000;
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -31,8 +35,16 @@ class ZonoffApp extends Homey.App {
    * Homey Web API (used to find the already paired thermostats)
    * ---------------------------------------------------------------- */
 
+  /**
+   * Full Web API client with realtime events. It keeps every device of the
+   * Homey in memory, so it is only loaded while a firmware update runs
+   * (progress events) and released afterwards. Everything else uses plain
+   * HTTP requests.
+   */
   async _getApi() {
     if (!this._apiPromise) {
+      // eslint-disable-next-line global-require
+      const { HomeyAPI } = require('homey-api');
       this._apiPromise = HomeyAPI.createAppAPI({ homey: this.homey }).catch(err => {
         this._apiPromise = null;
         throw err;
@@ -41,17 +53,85 @@ class ZonoffApp extends Homey.App {
     return this._apiPromise;
   }
 
+  async _releaseApi() {
+    const promise = this._apiPromise;
+    this._apiPromise = null;
+    if (!promise) return;
+    try {
+      (await promise).destroy();
+    } catch (err) {
+      this.error('Could not release the Web API client:', err.message);
+    }
+  }
+
+  /**
+   * One request to Homey's Web API. Throws on an HTTP error; the error carries
+   * the HTTP status as `statusCode`.
+   */
+  async _request(token, method, path, body, { timeout = KEY_REQUEST_TIMEOUT_MS, plainTextErrors = false } = {}) {
+    const baseUrl = await this.homey.api.getLocalUrl();
+    const response = await request(`${baseUrl}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: method === 'GET' ? undefined : JSON.stringify(body || {}),
+      timeout,
+    });
+    const { text } = response;
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch (err) {
+      data = null;
+    }
+    if (!response.ok) {
+      const error = new Error((data && (data.error_description || data.error || data.message))
+        || (plainTextErrors && data === null && text.trim().slice(0, 300))
+        || `HTTP ${response.status}`);
+      error.statusCode = response.status;
+      throw error;
+    }
+    return data;
+  }
+
+  /** Read from Homey's Web API with the app's own session. */
+  async _get(path) {
+    return this._request(await this.homey.api.getOwnerApiToken(), 'GET', path, undefined, {
+      timeout: LIST_TIMEOUT_MS, plainTextErrors: true,
+    });
+  }
+
   /**
    * All TP-WGZBA thermostats known to this Homey. Thermostats paired with
    * another driver (e.g. Homey's generic Zigbee driver) are listed so the
    * settings page can explain how to move them to this app.
+   *
+   * Concurrent callers share one read and the result is reused for a few
+   * seconds. `fresh` forces a new read; use it wherever the answer decides
+   * which device is written to.
    */
-  async _findThermostats() {
-    const api = await this._getApi();
-    const [devices, zones] = await Promise.all([
-      api.devices.getDevices(),
-      api.zones.getZones().catch(() => ({})),
+  async _findThermostats({ fresh = false } = {}) {
+    const cached = this._thermostats;
+    if (cached && !fresh && (cached.settledAt === null || Date.now() - cached.settledAt < LIST_CACHE_MS)) {
+      return cached.promise;
+    }
+
+    const entry = { promise: this._loadThermostats(), settledAt: null };
+    this._thermostats = entry;
+    entry.promise.then(() => {
+      entry.settledAt = Date.now();
+    }, () => {
+      if (this._thermostats === entry) this._thermostats = null;
+    });
+    return entry.promise;
+  }
+
+  async _loadThermostats() {
+    const [deviceList, zoneList] = await Promise.all([
+      this._get('/api/manager/devices/device'),
+      this._get('/api/manager/zones/zone').catch(() => null),
     ]);
+    const devices = deviceList || {};
+    const zones = zoneList || {};
 
     return Object.values(devices)
       .filter(device => device.settings
@@ -78,24 +158,7 @@ class ZonoffApp extends Homey.App {
     const key = this.homey.settings.get(API_KEY);
     if (!key) throw new Error(this.homey.__('errors.firmware_no_key'));
 
-    const baseUrl = await this.homey.api.getLocalUrl();
-    const response = await fetch(`${baseUrl}${path}`, {
-      method,
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: method === 'GET' ? undefined : JSON.stringify(body || {}),
-      signal: AbortSignal.timeout(KEY_REQUEST_TIMEOUT_MS),
-    });
-    const text = await response.text();
-    let data = null;
-    try {
-      data = text ? JSON.parse(text) : null;
-    } catch (err) {
-      data = null;
-    }
-    if (!response.ok) {
-      throw new Error((data && (data.error_description || data.error || data.message)) || `HTTP ${response.status}`);
-    }
-    return data;
+    return this._request(key, method, path, body);
   }
 
   get hasApiKey() {
@@ -105,12 +168,20 @@ class ZonoffApp extends Homey.App {
   /**
    * Choose which capability the device tile shows (null = Homey's default).
    * Returns false if the app is not allowed to change it.
+   * @param {Homey.Device} device device of this app's driver
    */
-  async setDeviceIndicator(token, capabilityId) {
+  async setDeviceIndicator(device, capabilityId) {
     try {
-      const thermostat = (await this._findThermostats()).find(item => item.token === token);
-      if (!thermostat) return false;
-      await this.callWithKey('PUT', `/api/manager/devices/device/${thermostat.id}`, { uiIndicator: capabilityId });
+      if (!this.hasApiKey) return false;
+      // The device knows its own Homey id; older Homey versions need a lookup.
+      let id = typeof device.getId === 'function' ? device.getId() : null;
+      if (!id) {
+        const { token } = device.getData();
+        const thermostat = (await this._findThermostats({ fresh: true })).find(item => item.token === token);
+        id = thermostat ? thermostat.id : null;
+      }
+      if (!id) return false;
+      await this.callWithKey('PUT', `/api/manager/devices/device/${id}`, { uiIndicator: capabilityId });
       return true;
     } catch (err) {
       this.error('Could not set the tile indicator:', err.message);
@@ -129,6 +200,36 @@ class ZonoffApp extends Homey.App {
     } catch (err) {
       return null;
     }
+  }
+
+  /**
+   * Thermostat of this app's driver by its Homey device id. The driver knows
+   * its devices, so the Web API (and its list of all devices) is only asked on
+   * Homey versions where a device cannot tell its own id.
+   * Throws if the id is unknown or belongs to another driver.
+   */
+  async _resolveNative(deviceId) {
+    let device = null;
+    try {
+      device = this.homey.drivers.getDriver(DRIVER_ID).getDevices()
+        .find(item => typeof item.getId === 'function' && item.getId() === deviceId) || null;
+      // Same conditions as for the list: a TP-WGZBA with a Zigbee token.
+      if (device && (device.getSetting('zb_product_id') !== MODEL_ID || typeof device.getData().token !== 'string')) {
+        device = null;
+      }
+    } catch (err) {
+      device = null;
+    }
+    if (device) {
+      return { device, thermostat: { id: deviceId, name: device.getName(), token: device.getData().token } };
+    }
+
+    // The id decides which device is written to, so the list must be current.
+    const thermostat = (await this._findThermostats({ fresh: true })).find(item => item.id === deviceId);
+    if (!thermostat) throw new Error('Thermostat not found');
+    device = this._getNativeDevice(thermostat.token);
+    if (!device) throw new Error(this.homey.__('errors.not_native'));
+    return { device, thermostat };
   }
 
   /** Settings as read from the device; null if they cannot be read. */
@@ -180,10 +281,7 @@ class ZonoffApp extends Homey.App {
 
     // One thermostat at a time.
     const run = this._queue.then(async () => {
-      const thermostat = (await this._findThermostats()).find(item => item.id === deviceId);
-      if (!thermostat) throw new Error('Thermostat not found');
-      const device = this._getNativeDevice(thermostat.token);
-      if (!device) throw new Error(this.homey.__('errors.not_native'));
+      const { device, thermostat } = await this._resolveNative(deviceId);
       return this._applyNative(device, thermostat, keys, values);
     });
     this._queue = run.catch(() => {});

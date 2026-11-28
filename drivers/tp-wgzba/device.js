@@ -169,7 +169,7 @@ class TpWgzbaDevice extends ZigBeeDevice {
       this.log('device class set to', deviceClass);
     }
     await this._updateStatus();
-    const done = await this.homey.app.setDeviceIndicator(this.getData().token, custom ? CAPABILITY_STATUS : null);
+    const done = await this.homey.app.setDeviceIndicator(this, custom ? CAPABILITY_STATUS : null);
     if (!done) this.log('tile indicator not set by the app; choose it under "Status indicator" in the device settings');
   }
 

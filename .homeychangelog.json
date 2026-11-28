@@ -2,5 +2,9 @@
   "1.4.0": {
     "en": "First public release.",
     "de": "Erste öffentliche Version."
+  },
+  "1.4.1": {
+    "en": "Uses considerably less memory.",
+    "de": "Benötigt deutlich weniger Arbeitsspeicher."
   }
 }
