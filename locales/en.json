@@ -91,6 +91,19 @@
   "device": {
     "firmware_current": "up to date",
     "firmware_available": "version __version__ available",
-    "not_applied": "The thermostat did not accept these settings: __keys__"
+    "not_applied": "The thermostat did not accept these settings: __keys__",
+    "summary": {
+      "status_both": "Target and temperature",
+      "status_measured": "Temperature only",
+      "status_target": "Target only",
+      "status_homey": "Homey default",
+      "sensitivity_low": "Sensitivity low",
+      "sensitivity_medium": "Sensitivity medium",
+      "sensitivity_high": "Sensitivity high",
+      "radar_off": "Radar off",
+      "dnd_on": "Do not disturb __start__–__end__",
+      "dnd_off": "Do not disturb off",
+      "thresholds": "Start __low__ °C · stop __high__ °C"
+    }
   }
 }

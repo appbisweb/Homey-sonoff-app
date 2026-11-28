@@ -6,5 +6,9 @@
   "1.4.1": {
     "en": "Uses considerably less memory.",
     "de": "Benötigt deutlich weniger Arbeitsspeicher."
+  },
+  "1.4.2": {
+    "en": "The device settings now show the current radar, do-not-disturb and heating threshold values at a glance.",
+    "de": "Die Geräteeinstellungen zeigen die aktuellen Werte für Radar, Nicht stören und Heizregelung jetzt auf einen Blick."
   }
 }

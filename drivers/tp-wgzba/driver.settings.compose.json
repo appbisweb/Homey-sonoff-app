@@ -48,6 +48,15 @@
             }
           }
         ]
+      },
+      {
+        "id": "status_display_info",
+        "type": "label",
+        "label": {
+          "en": "Currently shown",
+          "de": "Aktuelle Anzeige"
+        },
+        "value": "–"
       }
     ]
   },
@@ -58,6 +67,15 @@
       "de": "Radar und Display"
     },
     "children": [
+      {
+        "id": "radar_info",
+        "type": "label",
+        "label": {
+          "en": "Currently set",
+          "de": "Aktuell eingestellt"
+        },
+        "value": "–"
+      },
       {
         "id": "radar_detection",
         "type": "checkbox",
@@ -108,8 +126,8 @@
           "de": "Nicht stören"
         },
         "hint": {
-          "en": "During the period below the radar does not wake the display.",
-          "de": "Im Zeitraum unten schaltet das Radar das Display nicht ein."
+          "en": "Between “Do not disturb from” and “Do not disturb until” the radar does not wake the display.",
+          "de": "Zwischen „Nicht stören ab“ und „Nicht stören bis“ schaltet das Radar das Display nicht ein."
         }
       },
       {
@@ -1319,6 +1337,15 @@
       "de": "Heizregelung"
     },
     "children": [
+      {
+        "id": "hysteresis_info",
+        "type": "label",
+        "label": {
+          "en": "Currently set",
+          "de": "Aktuell eingestellt"
+        },
+        "value": "–"
+      },
       {
         "id": "hysteresis_low",
         "type": "dropdown",

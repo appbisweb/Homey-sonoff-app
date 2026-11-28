@@ -196,8 +196,41 @@ class TpWgzbaDevice extends ZigBeeDevice {
         ? this.homey.__('device.firmware_available', { version: bundled.version })
         : this.homey.__('device.firmware_current');
     }
+    Object.assign(settings, this._summaries(config));
     if (Object.keys(settings).length) await this.setSettings(settings);
     return config;
+  }
+
+  /**
+   * Read-only lines that show the current values in the list of device
+   * settings, where Homey's app does not show what a dropdown is set to.
+   */
+  _summaries(config) {
+    const text = (key, tokens) => this.homey.__(`device.summary.${key}`, tokens);
+    const summaries = {
+      status_display_info: text(`status_${this.getSetting('status_display') || 'both'}`),
+    };
+
+    if (typeof config.radar_detection === 'boolean' && config.radar_sensitivity) {
+      const parts = [config.radar_detection ? text(`sensitivity_${config.radar_sensitivity}`) : text('radar_off')];
+      if (config.radar_do_not_disturb && config.radar_do_not_disturb_period) {
+        const [start, end] = config.radar_do_not_disturb_period.split('-');
+        parts.push(text('dnd_on', { start, end }));
+      } else {
+        parts.push(text('dnd_off'));
+      }
+      summaries.radar_info = parts.join(' · ');
+    }
+
+    if (typeof config.hysteresis_low === 'number' && typeof config.hysteresis_high === 'number') {
+      const comma = this.homey.i18n.getLanguage() === 'de';
+      const degrees = value => {
+        const number = Math.abs(value).toFixed(1);
+        return `${value < 0 ? '−' : '+'}${comma ? number.replace('.', ',') : number}`;
+      };
+      summaries.hysteresis_info = text('thresholds', { low: degrees(config.hysteresis_low), high: degrees(config.hysteresis_high) });
+    }
+    return summaries;
   }
 
   async onSettings({ newSettings, changedKeys }) {
@@ -225,6 +258,11 @@ class TpWgzbaDevice extends ZigBeeDevice {
         this._applyDisplayMode(newSettings.status_display).catch(err => this.error('Could not apply status display', err.message));
       }, 500);
     }
+
+    // Refresh the read-only summary lines once the new settings are stored.
+    this.homey.setTimeout(() => {
+      this.syncSettings().catch(err => this.error('Settings sync after saving failed', err.message));
+    }, 1500);
   }
 
   /**
