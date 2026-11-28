@@ -37,8 +37,10 @@
     "source_sent": "These values show what was last sent from here (reading back is not possible).",
     "hysteresis_low": "Heating starts at target + …",
     "hysteresis_high": "Heating stops at target + …",
-    "hysteresis_hint": "Example: target 22.5 °C, start −0.6 °C, stop +0.0 °C: heating starts below 21.9 °C and stops at 22.5 °C. A higher stop value lets the room heat beyond the target.",
+    "hysteresis_hint": "Recommended for underfloor heating: start −0.4 °C, stop +0.0 °C. Example at target 22.5 °C: heating starts below 22.1 °C and stops at 22.5 °C. A higher stop value lets the room heat beyond the target.",
     "heating_on": "heating",
-    "heating_off": "not heating"
+    "heating_off": "not heating",
+    "recommended": "recommended",
+    "hysteresis_factory": "The thermostat still uses its factory thresholds (start −2.0 °C, stop +2.0 °C): it heats up to 2 °C above the target. The recommended values are preselected – they are applied with “Send to thermostat”."
   }
 }

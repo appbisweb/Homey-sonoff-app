@@ -55,7 +55,12 @@
         radar_detection: true,
         radar_sensitivity: 'high',
         radar_do_not_disturb: false,
+        // Recommended for underfloor heating: stop at the target, restart 0.4 °C below it.
+        hysteresis_low: -0.4,
+        hysteresis_high: 0,
       };
+      // Thresholds the device ships with.
+      var FACTORY = { hysteresis_low: -2, hysteresis_high: 2 };
       var cards = [];
 
       function el(tag, attrs, children) {
@@ -114,10 +119,12 @@
         };
         // Thresholds relative to the target temperature, in steps of 0.2 °C.
         var threshold = function (key, from, to) {
-          var options = [{ value: '', label: unchanged(key, ' °C') }];
+          var options = [];
           for (var step = Math.round(from * 5); step <= Math.round(to * 5); step++) {
             var value = step / 5;
-            options.push({ value: String(value), label: (value > 0 ? '+' : '') + value.toFixed(1) + ' °C' });
+            var label = (value > 0 ? '+' : '') + value.toFixed(1) + ' °C';
+            if (value === DEFAULTS[key]) label += ' (' + t('recommended') + ')';
+            options.push({ value: String(value), label: label });
           }
           return options;
         };
@@ -132,8 +139,11 @@
         var active = select(id('active_brightness'), t('active_brightness'), brightness('active_brightness'), '');
         var standby = select(id('standby_brightness'), t('standby_brightness'), brightness('standby_brightness'), '');
         var canSetThresholds = thermostat.native && read.hysteresis_low !== undefined && read.hysteresis_high !== undefined;
-        var low = select(id('hysteresis_low'), t('hysteresis_low'), threshold('hysteresis_low', -2.6, -0.2), '');
-        var high = select(id('hysteresis_high'), t('hysteresis_high'), threshold('hysteresis_high', 0, 2.6), '');
+        // A device still on its factory thresholds gets the recommended ones preselected.
+        var factory = read.hysteresis_low === FACTORY.hysteresis_low && read.hysteresis_high === FACTORY.hysteresis_high;
+        var preset = function (key) { return String(canSetThresholds && !factory ? read[key] : DEFAULTS[key]); };
+        var low = select(id('hysteresis_low'), t('hysteresis_low'), threshold('hysteresis_low', -2.6, -0.2), preset('hysteresis_low'));
+        var high = select(id('hysteresis_high'), t('hysteresis_high'), threshold('hysteresis_high', 0, 2.6), preset('hysteresis_high'));
 
         var period = el('input', {
           id: id('radar_do_not_disturb_period'),
@@ -173,8 +183,10 @@
           if (period.value.trim()) result.radar_do_not_disturb_period = period.value.trim();
           if (active.input.value !== '') result.active_brightness = Number(active.input.value);
           if (standby.input.value !== '') result.standby_brightness = Number(standby.input.value);
-          if (canSetThresholds && low.input.value !== '') result.hysteresis_low = Number(low.input.value);
-          if (canSetThresholds && high.input.value !== '') result.hysteresis_high = Number(high.input.value);
+          if (canSetThresholds) {
+            result.hysteresis_low = Number(low.input.value);
+            result.hysteresis_high = Number(high.input.value);
+          }
           return result;
         }
 
@@ -211,7 +223,9 @@
           standby.group,
         ];
         if (canSetThresholds) {
-          parts.push(low.group, high.group, el('p', { className: 'hint', text: t('hysteresis_hint') }));
+          parts.push(low.group, high.group);
+          if (factory) parts.push(el('p', { className: 'status warn', text: t('hysteresis_factory') }));
+          parts.push(el('p', { className: 'hint', text: t('hysteresis_hint') }));
         }
         parts.push(button, status);
         var card = el('div', { className: 'thermostat' }, parts);

@@ -37,8 +37,10 @@
     "source_sent": "Die Werte zeigen, was zuletzt von hier gesendet wurde (Rücklesen nicht möglich).",
     "hysteresis_low": "Heizen startet bei Soll + …",
     "hysteresis_high": "Heizen stoppt bei Soll + …",
-    "hysteresis_hint": "Beispiel: Soll 22,5 °C, Start −0,6 °C, Stopp +0,0 °C: Heizen beginnt unter 21,9 °C und endet bei 22,5 °C. Ein höherer Stopp-Wert lässt den Raum über den Sollwert hinaus heizen.",
+    "hysteresis_hint": "Empfohlen für Fußbodenheizung: Start −0,4 °C, Stopp +0,0 °C. Beispiel bei Soll 22,5 °C: Heizen beginnt unter 22,1 °C und endet bei 22,5 °C. Ein höherer Stopp-Wert lässt den Raum über den Sollwert hinaus heizen.",
     "heating_on": "heizt gerade",
-    "heating_off": "heizt nicht"
+    "heating_off": "heizt nicht",
+    "recommended": "empfohlen",
+    "hysteresis_factory": "Im Thermostat steht noch die Werkseinstellung (Start −2,0 °C, Stopp +2,0 °C): Es heizt bis 2 °C über den Sollwert. Vorausgewählt ist die empfohlene Einstellung – mit „An Thermostat senden“ wird sie übernommen."
   }
 }
