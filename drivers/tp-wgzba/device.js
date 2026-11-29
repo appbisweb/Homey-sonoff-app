@@ -7,6 +7,7 @@ const {
   SENSITIVITY, BRIGHTNESS_RANGE, FACTORY_THRESHOLDS, RECOMMENDED_THRESHOLDS, parsePeriod,
 } = require('../../lib/tpwgzba');
 const { parseVersion, formatDateCode } = require('../../lib/firmware');
+const { TimeServer } = require('../../lib/TimeServer');
 
 const SETPOINT_POLL_INTERVAL_MS = 5 * 60 * 1000;
 const HEATING_POLL_INTERVAL_MS = 60 * 1000;
@@ -60,6 +61,13 @@ class TpWgzbaDevice extends ZigBeeDevice {
 
   async onNodeInit({ zclNode }) {
     const thermostat = zclNode.endpoints[1].clusters[CLUSTER.THERMOSTAT.NAME];
+
+    // The thermostat reads the current time from Homey (do-not-disturb period,
+    // weekly schedule). Without an answer its clock is wrong.
+    zclNode.endpoints[1].bind(CLUSTER.TIME.NAME, new TimeServer({
+      getTimeZone: () => this.homey.clock.getTimezone(),
+      onRequest: (attributes, values, timeZone) => this._onTimeRequest(attributes, values, timeZone),
+    }));
 
     // Devices paired with an earlier version of the driver get the new capabilities.
     for (const capability of [CAPABILITY_HEATING, CAPABILITY_STATUS]) {
@@ -124,6 +132,20 @@ class TpWgzbaDevice extends ZigBeeDevice {
     this.homey.clearInterval(this._heatingTimer);
     this.homey.clearInterval(this._syncTimer);
     if (super.onDeleted) super.onDeleted();
+  }
+
+  /** Remember when the thermostat last asked for the time (diagnostics). */
+  _onTimeRequest(attributes, values, timeZone) {
+    const local = new Date(Date.UTC(2000, 0, 1) + values.localTime * 1000).toISOString().slice(0, 19).replace('T', ' ');
+    this.log(`time requested (attributes ${attributes.join(',')}), answered local time ${local} (${timeZone})`);
+    const previous = this.getStoreValue('time_sync') || {};
+    this.setStoreValue('time_sync', {
+      count: (previous.count || 0) + 1,
+      lastAt: new Date().toISOString(),
+      attributes,
+      localTime: local,
+      timeZone,
+    }).catch(() => {});
   }
 
   /* ------------------------------------------------------------------ *

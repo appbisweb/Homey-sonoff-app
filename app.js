@@ -252,10 +252,12 @@ class ZonoffApp extends Homey.App {
     const applied = this.homey.settings.get(APPLIED_KEY) || {};
     const thermostats = await this._findThermostats();
     return Promise.all(thermostats.map(async ({ token, ...thermostat }) => {
-      const native = Boolean(this._getNativeDevice(token));
+      const device = this._getNativeDevice(token);
+      const native = Boolean(device);
       const current = native ? await this._readCurrent({ token, name: thermostat.name }) : null;
       const item = {
         ...thermostat,
+        timeSync: device && typeof device.getStoreValue === 'function' ? device.getStoreValue('time_sync') || null : null,
         firmware: (current && current.firmware) || thermostat.firmware,
         native,
         current,

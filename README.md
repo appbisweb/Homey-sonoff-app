@@ -42,7 +42,10 @@ Quelle: [zigbee-herdsman-converters, `src/devices/sonoff.ts`](https://github.com
   „Status (Soll, Ist, Heizen)“.
 - **Radar und Display:** Radar an/aus, Empfindlichkeit, Nicht stören mit
   Zeitraum (Auswahl in Viertelstunden; die App-Einstellungen bieten eine
-  minutengenaue Uhrzeit-Auswahl), Helligkeit aktiv/Standby.
+  minutengenaue Uhrzeit-Auswahl), Helligkeit aktiv/Standby. Der Zeitraum
+  richtet sich nach der Uhr des Thermostats; die App beantwortet dafür seine
+  Zeitabfragen (Zigbee-Cluster Time `0x000A`, etwa alle zwei Minuten) mit der
+  Ortszeit des Homey einschließlich Sommerzeit.
 - **Heizregelung:** Start- und Stopp-Schwelle relativ zum Sollwert.
 - **Firmware:** installierte Version mit Datum, Hinweis auf Updates.
 
@@ -129,6 +132,7 @@ homey app install
 
 - `drivers/tp-wgzba/` – Zigbee-Treiber, Firmware-Paket
 - `lib/SonoffTpWgzbaCluster.js` – Cluster `0xFC11` für `zigbee-clusters`
+- `lib/TimeServer.js` – beantwortet die Zeitabfragen der Thermostate
 - `lib/tpwgzba.js` – gemeinsame Konstanten und Wertprüfung
 - `lib/firmware.js`, `lib/FirmwareManager.js` – Firmware-Stand, Online-Prüfung, Installation
 - `scripts/update-firmware.js` – neue Firmware-Version in die App aufnehmen

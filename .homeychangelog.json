@@ -14,5 +14,9 @@
   "1.4.3": {
     "en": "The pairing screen uses the new thermostat icon.",
     "de": "Der Anlern-Bildschirm zeigt das neue Thermostat-Icon."
+  },
+  "1.4.4": {
+    "en": "The thermostat now gets the current time from Homey, so the do-not-disturb period starts and ends at the right time.",
+    "de": "Das Thermostat erhält jetzt die aktuelle Uhrzeit von Homey, damit der Nicht-stören-Zeitraum zur richtigen Zeit beginnt und endet."
   }
 }
