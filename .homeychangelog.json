@@ -10,5 +10,9 @@
   "1.4.2": {
     "en": "The device settings now show the current radar, do-not-disturb and heating threshold values at a glance.",
     "de": "Die Geräteeinstellungen zeigen die aktuellen Werte für Radar, Nicht stören und Heizregelung jetzt auf einen Blick."
+  },
+  "1.4.3": {
+    "en": "The pairing screen uses the new thermostat icon.",
+    "de": "Der Anlern-Bildschirm zeigt das neue Thermostat-Icon."
   }
 }
