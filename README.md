@@ -1,4 +1,4 @@
-# Zonoff Thermostat – Homey-App für den SONOFF Thermostat Core (TP-WGZBA)
+# SONOFF Thermostat – Homey-App für den SONOFF Thermostat Core (TP-WGZBA)
 
 Homey-Pro-App für den SONOFF Thermostat Core (TP-WGZBA):
 
@@ -55,7 +55,7 @@ Die Werte werden aus dem Thermostat gelesen (beim Start und alle 30 Minuten);
 **Im Gerät sichtbar:** Sensor „Heizt“ (mit Verlauf in Insights) sowie die
 Flow-Karten „Das Heizen wurde gestartet/beendet“ und „Heizt gerade“.
 
-**In den App-Einstellungen** (Mehr → Apps → Zonoff Thermostat → Zahnrad):
+**In den App-Einstellungen** (Mehr → Apps → SONOFF Thermostat → Zahnrad):
 alle Thermostate auf einer Seite, Firmware-Prüfung und -Installation.
 
 **Flow-Aktion** „Radar eines Thermostats einstellen“.
@@ -96,7 +96,7 @@ Enthalten ist 1.0.5 (Stand 12.10.2026, Quelle
 
 ## Neue Thermostate
 
-Über **Geräte → + → Zonoff Thermostat** hinzufügen (nicht als allgemeines
+Über **Geräte → + → SONOFF Thermostat** hinzufügen (nicht als allgemeines
 Zigbee-Gerät). Ab Werk heizt das Thermostat bis 2 °C über den Sollwert
 (Schwellen −2 / +2 °C). Beim ersten Anlernen meldet die App das in der
 Homey-Zeitleiste, ebenso ein anstehendes Firmware-Update. Ist in den

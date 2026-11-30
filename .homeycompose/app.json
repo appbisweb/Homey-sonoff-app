@@ -1,14 +1,14 @@
 {
   "id": "de.appbisweb.zonoff",
-  "version": "1.4.4",
+  "version": "1.4.5",
   "compatibility": ">=13.2.0",
   "sdk": 3,
   "platforms": [
     "local"
   ],
   "name": {
-    "en": "Zonoff Thermostat",
-    "de": "Zonoff Thermostat"
+    "en": "SONOFF Thermostat",
+    "de": "SONOFF Thermostat"
   },
   "description": {
     "en": "Precise heating control, radar display and firmware updates for the SONOFF Thermostat Core",
@@ -55,9 +55,9 @@
       "path": "/thermostats/:id/firmware"
     }
   },
-  "source": "https://github.com/appbisweb/Homey-zonoff-app",
+  "source": "https://github.com/appbisweb/Homey-sonoff-app",
   "bugs": {
-    "url": "https://github.com/appbisweb/Homey-zonoff-app/issues"
+    "url": "https://github.com/appbisweb/Homey-sonoff-app/issues"
   },
   "tags": {
     "en": [

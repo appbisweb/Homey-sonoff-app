@@ -19,7 +19,7 @@ const LIST_TIMEOUT_MS = 10000;
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-class ZonoffApp extends Homey.App {
+class SonoffApp extends Homey.App {
 
   async onInit() {
     this._queue = Promise.resolve();
@@ -28,7 +28,7 @@ class ZonoffApp extends Homey.App {
     this.firmware.start();
 
     this._registerFlowCards();
-    this.log('Zonoff Thermostat app started');
+    this.log('SONOFF Thermostat app started');
   }
 
   /* ---------------------------------------------------------------- *
@@ -357,4 +357,4 @@ class ZonoffApp extends Homey.App {
 
 }
 
-module.exports = ZonoffApp;
+module.exports = SonoffApp;

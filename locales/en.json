@@ -63,7 +63,7 @@
     "fw_available": "Update to firmware __version__ available.",
     "fw_install": "Install firmware __version__",
     "fw_confirm": "Install firmware on “__name__”? This takes 10–20 minutes. The thermostat keeps controlling the heating and restarts briefly at the end. Do not cut its power during this time.",
-    "fw_not_native": "Firmware updates are only available for thermostats added through this app (remove the device in Homey and add it again via “Zonoff Thermostat”).",
+    "fw_not_native": "Firmware updates are only available for thermostats added through this app (remove the device in Homey and add it again via “SONOFF Thermostat”).",
     "fw_queued": "Update queued…",
     "fw_starting": "Update requested – the thermostat will start downloading within the next minutes.",
     "fw_installing": "Transferring firmware:",
@@ -76,14 +76,14 @@
     "fw_key_save": "Save API key",
     "radar_dnd_start": "Do not disturb from",
     "radar_dnd_end": "Do not disturb until",
-    "not_native": "This thermostat is not paired with this app. Remove it in Homey and add it again via “Zonoff Thermostat” to configure it here and to receive firmware updates.",
+    "not_native": "This thermostat is not paired with this app. Remove it in Homey and add it again via “SONOFF Thermostat” to configure it here and to receive firmware updates.",
     "options_title": "New thermostats",
     "auto_thresholds": "Apply recommended heating thresholds automatically",
     "auto_thresholds_hint": "Changes newly added thermostats from the factory setting (−2 / +2 °C) to start −0.4 °C / stop +0.0 °C. This suits slow underfloor heating; with radiators or a directly switched boiler such a narrow band can cause frequent switching."
   },
   "notifications": {
-    "firmware_published": "Zonoff Thermostat: firmware __version__ has been published for the SONOFF Thermostat Core. The app needs to be updated to install it.",
-    "firmware_available": "__name__: firmware __installed__ is installed, version __version__ is available. Install it under Apps → Zonoff Thermostat → Settings.",
+    "firmware_published": "SONOFF Thermostat: firmware __version__ has been published for the SONOFF Thermostat Core. The app needs to be updated to install it.",
+    "firmware_available": "__name__: firmware __installed__ is installed, version __version__ is available. Install it under Apps → SONOFF Thermostat → Settings.",
     "thresholds_applied": "__name__: heating thresholds set to start −0.4 °C / stop +0.0 °C (factory setting was −2 / +2 °C).",
     "thresholds_failed": "__name__: the heating thresholds could not be changed – the factory setting −2 / +2 °C is still active. Please check the app settings.",
     "thresholds_factory": "__name__: the factory heating thresholds (−2 / +2 °C) are active – the thermostat heats up to 2 °C above the target. Change them in the device settings under “Heating control”."
