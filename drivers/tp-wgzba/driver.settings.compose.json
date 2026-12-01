@@ -1564,6 +1564,19 @@
           "en": "A value above 0 lets the room heat beyond the target. The factory setting is −2 / +2 °C.",
           "de": "Ein Wert über 0 lässt den Raum über den Sollwert hinaus heizen. Die Werkseinstellung ist −2 / +2 °C."
         }
+      },
+      {
+        "id": "open_window",
+        "type": "checkbox",
+        "value": true,
+        "label": {
+          "en": "Open-window detection",
+          "de": "Fenstererkennung"
+        },
+        "hint": {
+          "en": "The thermostat stops heating and shows \"OP\" when the room temperature drops by more than 1.5 °C within 5 minutes. Switched off, it keeps heating while you air the room.",
+          "de": "Das Thermostat stoppt das Heizen und zeigt „OP“, wenn die Raumtemperatur in 5 Minuten um mehr als 1,5 °C fällt. Ausgeschaltet heizt es beim Lüften weiter."
+        }
       }
     ]
   },

@@ -25,6 +25,8 @@ mit dem Treiber einer App gekoppelt sind, die die Firmware mitliefert
 | `active_brightness` | `0x6023` | UINT8 | 0–8 |
 | `standby_brightness` | `0x6024` | UINT8 | 0–8 |
 | `hysteresis_low` / `hysteresis_high` | `0x601F` | STRUCT (2 × INT16, 1/100 °C) | Start −2,6…−0,2 °C, Stopp 0…+2,6 °C relativ zum Sollwert |
+| `open_window` | `0x6000` | BOOLEAN | Fenstererkennung an / aus |
+| `open_window_detected` (nur lesen) | `0x6030` | ARRAY (UINT8) | `[0x00, Länge, Zustand]`, Zustand 1 = offenes Fenster erkannt |
 
 Alle Attribute liegen auf Endpunkt 1, Cluster `0xFC11`, ohne Herstellercode.
 Quelle: [zigbee-herdsman-converters, `src/devices/sonoff.ts`](https://github.com/Koenkk/zigbee-herdsman-converters/blob/master/src/devices/sonoff.ts)
@@ -46,14 +48,21 @@ Quelle: [zigbee-herdsman-converters, `src/devices/sonoff.ts`](https://github.com
   richtet sich nach der Uhr des Thermostats; die App beantwortet dafür seine
   Zeitabfragen (Zigbee-Cluster Time `0x000A`, etwa alle zwei Minuten) mit der
   Ortszeit des Homey einschließlich Sommerzeit.
-- **Heizregelung:** Start- und Stopp-Schwelle relativ zum Sollwert.
+- **Heizregelung:** Start- und Stopp-Schwelle relativ zum Sollwert,
+  Fenstererkennung an/aus. Mit Fenstererkennung stoppt das Thermostat das
+  Heizen und zeigt „OP“, wenn die Raumtemperatur in 5 Minuten um mehr als
+  1,5 °C fällt.
 - **Firmware:** installierte Version mit Datum, Hinweis auf Updates.
 
 Die Werte werden aus dem Thermostat gelesen (beim Start und alle 30 Minuten);
 Änderungen gelten erst als gespeichert, wenn das Gerät sie zurückmeldet.
 
-**Im Gerät sichtbar:** Sensor „Heizt“ (mit Verlauf in Insights) sowie die
-Flow-Karten „Das Heizen wurde gestartet/beendet“ und „Heizt gerade“.
+**Im Gerät sichtbar:** Sensoren „Heizt“ und „Fenster offen erkannt“ (mit
+Verlauf in Insights) sowie die Flow-Karten „Das Heizen wurde
+gestartet/beendet“, „Heizt gerade“, „Ein offenes Fenster wurde erkannt“, „Der
+Fenster-Stopp wurde beendet“ und „Offenes Fenster ist erkannt“. Solange der
+Fenster-Stopp aktiv ist, zeigt die Kachel 🪟 statt 🔥. Der Fensterstatus kommt
+als Meldung vom Thermostat; heizt es wieder, gilt der Stopp als beendet.
 
 **In den App-Einstellungen** (Mehr → Apps → SONOFF Thermostat → Zahnrad):
 alle Thermostate auf einer Seite, Firmware-Prüfung und -Installation.

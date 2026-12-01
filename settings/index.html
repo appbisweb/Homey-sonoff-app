@@ -347,6 +347,10 @@
         var low = select(id('hysteresis_low'), t('hysteresis_low'), threshold('hysteresis_low', -2.6, -0.2), preset('hysteresis_low'));
         var high = select(id('hysteresis_high'), t('hysteresis_high'), threshold('hysteresis_high', 0, 2.6), preset('hysteresis_high'));
 
+        // Offered only if the thermostat told its current value, which is preselected.
+        var canSetWindow = thermostat.native && typeof read.open_window === 'boolean';
+        var windowDetection = select(id('open_window'), t('open_window'), onOff, String(read.open_window));
+
         // Two native time pickers, so the period cannot be mistyped.
         var periodParts = (last.radar_do_not_disturb_period || '').split('-');
         var timeInput = function (key, value) {
@@ -395,6 +399,7 @@
             result.hysteresis_low = Number(low.input.value);
             result.hysteresis_high = Number(high.input.value);
           }
+          if (canSetWindow) result.open_window = windowDetection.input.value === 'true';
           return result;
         }
 
@@ -416,7 +421,8 @@
 
         var heating = thermostat.current && typeof thermostat.current.heating === 'boolean'
           ? t(thermostat.current.heating ? 'heating_on' : 'heating_off') : null;
-        var meta = [thermostat.zone, thermostat.ieeeAddress, thermostat.firmware ? 'Firmware ' + thermostat.firmware : null, heating]
+        var windowOpen = thermostat.windowOpen === true ? t('window_open') : null;
+        var meta = [thermostat.zone, thermostat.ieeeAddress, thermostat.firmware ? 'Firmware ' + thermostat.firmware : null, heating, windowOpen]
           .filter(Boolean).join(' · ') + (thermostat.available ? '' : ' · ' + t('unavailable'));
 
         var parts = [
@@ -435,6 +441,7 @@
           if (factory) parts.push(el('p', { className: 'status warn', text: t('hysteresis_factory') }));
           parts.push(el('p', { className: 'hint', text: t('hysteresis_hint') }));
         }
+        if (canSetWindow) parts.push(windowDetection.group, el('p', { className: 'hint', text: t('open_window_hint') }));
         parts.push(button, status);
         parts.push(buildFirmwareBlock(Homey, thermostat, reload));
         var card = el('div', { className: 'thermostat' }, parts);

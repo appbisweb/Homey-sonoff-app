@@ -79,7 +79,10 @@
     "not_native": "Dieses Thermostat ist nicht über diese App gekoppelt. Entferne es in Homey und füge es über „SONOFF Thermostat“ neu hinzu, um es hier einzustellen und Firmware-Updates zu erhalten.",
     "options_title": "Neue Thermostate",
     "auto_thresholds": "Empfohlene Regelschwellen automatisch setzen",
-    "auto_thresholds_hint": "Stellt neu hinzugefügte Thermostate von der Werkseinstellung (−2 / +2 °C) auf Start −0,4 °C / Stopp +0,0 °C. Das passt zu träger Fußbodenheizung; bei Heizkörpern oder einem direkt geschalteten Kessel kann ein so enger Bereich zu häufigem Schalten führen."
+    "auto_thresholds_hint": "Stellt neu hinzugefügte Thermostate von der Werkseinstellung (−2 / +2 °C) auf Start −0,4 °C / Stopp +0,0 °C. Das passt zu träger Fußbodenheizung; bei Heizkörpern oder einem direkt geschalteten Kessel kann ein so enger Bereich zu häufigem Schalten führen.",
+    "open_window": "Fenstererkennung",
+    "open_window_hint": "Das Thermostat stoppt das Heizen und zeigt „OP“, wenn die Raumtemperatur in 5 Minuten um mehr als 1,5 °C fällt. Ausgeschaltet heizt es beim Lüften weiter.",
+    "window_open": "offenes Fenster erkannt"
   },
   "notifications": {
     "firmware_published": "SONOFF Thermostat: Für den SONOFF Thermostat Core wurde Firmware __version__ veröffentlicht. Die App muss aktualisiert werden, um sie zu installieren.",
@@ -103,7 +106,9 @@
       "radar_off": "Radar aus",
       "dnd_on": "Nicht stören __start__–__end__",
       "dnd_off": "Nicht stören aus",
-      "thresholds": "Start __low__ °C · Stopp __high__ °C"
+      "thresholds": "Start __low__ °C · Stopp __high__ °C",
+      "window_on": "Fenstererkennung an",
+      "window_off": "Fenstererkennung aus"
     }
   }
 }

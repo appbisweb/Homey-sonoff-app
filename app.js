@@ -258,6 +258,8 @@ class SonoffApp extends Homey.App {
       const item = {
         ...thermostat,
         timeSync: device && typeof device.getStoreValue === 'function' ? device.getStoreValue('time_sync') || null : null,
+        windowOpen: device ? device.getCapabilityValue('tpwgzba_window_open') : null,
+        windowState: device && typeof device.getStoreValue === 'function' ? device.getStoreValue('window_state') || null : null,
         firmware: (current && current.firmware) || thermostat.firmware,
         native,
         current,
@@ -343,6 +345,9 @@ class SonoffApp extends Homey.App {
 
     this.homey.flow.getConditionCard('tpwgzba_is_heating')
       .registerRunListener(async args => args.device.getCapabilityValue('tpwgzba_heating') === true);
+
+    this.homey.flow.getConditionCard('tpwgzba_window_is_open')
+      .registerRunListener(async args => args.device.getCapabilityValue('tpwgzba_window_open') === true);
 
     card.registerRunListener(async args => {
       const result = await this.applySettings(args.thermostat.id, {

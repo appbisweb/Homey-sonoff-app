@@ -13,6 +13,24 @@
         "en": "Heating stopped",
         "de": "Das Heizen wurde beendet"
       }
+    },
+    {
+      "id": "tpwgzba_window_open_true",
+      "title": {
+        "en": "An open window was detected",
+        "de": "Ein offenes Fenster wurde erkannt"
+      },
+      "hint": {
+        "en": "The thermostat stops heating when the temperature drops quickly (\"OP\" on its display).",
+        "de": "Das Thermostat stoppt das Heizen, wenn die Temperatur schnell fällt („OP“ im Display)."
+      }
+    },
+    {
+      "id": "tpwgzba_window_open_false",
+      "title": {
+        "en": "The open-window stop ended",
+        "de": "Der Fenster-Stopp wurde beendet"
+      }
     }
   ],
   "conditions": [
@@ -21,6 +39,13 @@
       "title": {
         "en": "Is !{{heating|not heating}}",
         "de": "Heizt !{{gerade|gerade nicht}}"
+      }
+    },
+    {
+      "id": "tpwgzba_window_is_open",
+      "title": {
+        "en": "Open window !{{is|is not}} detected",
+        "de": "Offenes Fenster !{{ist|ist nicht}} erkannt"
       }
     }
   ]

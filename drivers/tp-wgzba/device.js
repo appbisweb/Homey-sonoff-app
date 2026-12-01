@@ -2,7 +2,7 @@
 
 const { ZigBeeDevice } = require('homey-zigbeedriver');
 const { CLUSTER } = require('zigbee-clusters');
-const { SonoffTpWgzbaCluster, ELEMENT } = require('../../lib/SonoffTpWgzbaCluster');
+const { SonoffTpWgzbaCluster, ELEMENT, parseWindowNotification } = require('../../lib/SonoffTpWgzbaCluster');
 const {
   SENSITIVITY, BRIGHTNESS_RANGE, FACTORY_THRESHOLDS, RECOMMENDED_THRESHOLDS, parsePeriod,
 } = require('../../lib/tpwgzba');
@@ -16,9 +16,12 @@ const READ_TIMEOUT_MS = 8000;
 
 const CAPABILITY_HEATING = 'tpwgzba_heating';
 const CAPABILITY_STATUS = 'tpwgzba_status';
+const CAPABILITY_WINDOW = 'tpwgzba_window_open';
+// Reads of the open-window state that may stay unanswered before the app stops asking.
+const WINDOW_READ_ATTEMPTS = 3;
 
 // Device settings that map 1:1 to a value of writeConfig()/readConfig().
-const DIRECT_SETTINGS = ['radar_detection', 'radar_sensitivity', 'radar_do_not_disturb', 'active_brightness', 'standby_brightness'];
+const DIRECT_SETTINGS = ['radar_detection', 'radar_sensitivity', 'radar_do_not_disturb', 'active_brightness', 'standby_brightness', 'open_window'];
 const THRESHOLD_SETTINGS = ['hysteresis_low', 'hysteresis_high'];
 
 // Homey fixes the tile indicator of the class "thermostat"; a custom status
@@ -70,8 +73,22 @@ class TpWgzbaDevice extends ZigBeeDevice {
     }));
 
     // Devices paired with an earlier version of the driver get the new capabilities.
-    for (const capability of [CAPABILITY_HEATING, CAPABILITY_STATUS]) {
+    for (const capability of [CAPABILITY_HEATING, CAPABILITY_STATUS, CAPABILITY_WINDOW]) {
       if (!this.hasCapability(capability)) await this.addCapability(capability);
+    }
+    if (this.getCapabilityValue(CAPABILITY_WINDOW) === null) {
+      await this.setCapabilityValue(CAPABILITY_WINDOW, false).catch(this.error);
+    }
+
+    // The thermostat reports when its open-window detection stops the heating
+    // ("OP" on its display) and when it ends.
+    this._windowReadsLeft = WINDOW_READ_ATTEMPTS;
+    try {
+      this._custom.on('attr.hvacMessageNotification', value => {
+        this._onWindowNotification(value, 'report').catch(err => this.error('window notification failed', err.message));
+      });
+    } catch (err) {
+      this.error('Could not listen for open-window reports', err.message);
     }
 
     this.registerCapability('measure_temperature', CLUSTER.THERMOSTAT, {
@@ -160,7 +177,50 @@ class TpWgzbaDevice extends ZigBeeDevice {
     if (this.getCapabilityValue(CAPABILITY_HEATING) !== heating) {
       await this.setCapabilityValue(CAPABILITY_HEATING, heating);
     }
+    await this._pollWindow(heating).catch(err => this.error('open-window check failed', err.message));
     await this._updateStatus();
+  }
+
+  /**
+   * Open-window state. The thermostat reports it by itself; in addition the
+   * state is read as long as the thermostat answers that read. A missed "window
+   * closed" report is corrected once the thermostat heats again, which it
+   * never does while its open-window stop is active.
+   */
+  async _pollWindow(heating) {
+    if (this._windowReadsLeft > 0) {
+      const values = await this._custom.readAttributes(['hvacMessageNotification'], { timeout: READ_TIMEOUT_MS }).catch(() => ({}));
+      if (parseWindowNotification(values.hvacMessageNotification) === null) {
+        this._windowReadsLeft -= 1;
+        if (this._windowReadsLeft === 0) this.log('open-window state cannot be read; waiting for reports of the thermostat');
+      } else {
+        this._windowReadsLeft = WINDOW_READ_ATTEMPTS;
+        await this._onWindowNotification(values.hvacMessageNotification, 'read');
+        return;
+      }
+    }
+    if (heating && this.getCapabilityValue(CAPABILITY_WINDOW) === true) {
+      this.log('heating again: open-window stop has ended');
+      await this._setWindowOpen(false, 'heating');
+    }
+  }
+
+  async _onWindowNotification(value, source) {
+    const open = parseWindowNotification(value);
+    if (source === 'report') this.log(`open-window report ${JSON.stringify(value)} -> ${open}`);
+    if (open === null) return;
+    await this._setWindowOpen(open, source, value);
+  }
+
+  async _setWindowOpen(open, source, raw) {
+    if (this.getCapabilityValue(CAPABILITY_WINDOW) === open) return;
+    this.log(`open window detected: ${open} (${source})`);
+    await this.setCapabilityValue(CAPABILITY_WINDOW, open);
+    // Diagnostics, shown in GET /thermostats.
+    this.setStoreValue('window_state', {
+      open, source, raw: raw || null, at: new Date().toISOString(),
+    }).catch(() => {});
+    this._statusSoon();
   }
 
   /** Update the status text shortly after capability values have settled. */
@@ -169,7 +229,10 @@ class TpWgzbaDevice extends ZigBeeDevice {
     this._statusTimer = this.homey.setTimeout(() => this._updateStatus().catch(() => {}), 1500);
   }
 
-  /** Text shown as tile indicator: "🔥 22.5° • 21.9°" (target • measured). */
+  /**
+   * Text shown as tile indicator: "🔥 22.5° • 21.9°" (target • measured);
+   * "🪟" instead of the flame while the open-window stop is active.
+   */
   async _updateStatus() {
     const mode = this.getSetting('status_display');
     const target = this.getCapabilityValue('target_temperature');
@@ -178,7 +241,10 @@ class TpWgzbaDevice extends ZigBeeDevice {
     if (mode !== 'measured' && typeof target === 'number') parts.push(formatTemperature(target));
     if (mode !== 'target' && typeof measured === 'number') parts.push(formatTemperature(measured));
     if (!parts.length) return;
-    const text = `${this.getCapabilityValue(CAPABILITY_HEATING) === true ? '🔥 ' : ''}${parts.join(' • ')}`;
+    let prefix = '';
+    if (this.getCapabilityValue(CAPABILITY_WINDOW) === true) prefix = '🪟 ';
+    else if (this.getCapabilityValue(CAPABILITY_HEATING) === true) prefix = '🔥 ';
+    const text = `${prefix}${parts.join(' • ')}`;
     if (this.getCapabilityValue(CAPABILITY_STATUS) !== text) await this.setCapabilityValue(CAPABILITY_STATUS, text);
   }
 
@@ -251,6 +317,9 @@ class TpWgzbaDevice extends ZigBeeDevice {
         return `${value < 0 ? '−' : '+'}${comma ? number.replace('.', ',') : number}`;
       };
       summaries.hysteresis_info = text('thresholds', { low: degrees(config.hysteresis_low), high: degrees(config.hysteresis_high) });
+      if (typeof config.open_window === 'boolean') {
+        summaries.hysteresis_info += ` · ${text(config.open_window ? 'window_on' : 'window_off')}`;
+      }
     }
     return summaries;
   }
@@ -339,7 +408,7 @@ class TpWgzbaDevice extends ZigBeeDevice {
         'radarEnable', 'radarSensitivityLevel', 'radarDoNotDisturbEnable', 'radarDoNotDisturbPeriod',
         'screenWorkingBrightness', 'screenStandbyBrightness',
       ], opts).catch(err => { this.error('read radar settings failed', err.message); return {}; }),
-      this._custom.readAttributes(['temperatureControlThreshold'], opts)
+      this._custom.readAttributes(['temperatureControlThreshold', 'openWindow'], opts)
         .catch(err => { this.error('read hysteresis failed', err.message); return {}; }),
       this.zclNode.endpoints[1].clusters[CLUSTER.BASIC.NAME].readAttributes(['swBuildId', 'dateCode'], opts)
         .catch(err => { this.error('read firmware version failed', err.message); return {}; }),
@@ -362,6 +431,7 @@ class TpWgzbaDevice extends ZigBeeDevice {
       config.hysteresis_low = threshold[0].value / 100;
       config.hysteresis_high = threshold[1].value / 100;
     }
+    if (typeof control.openWindow === 'boolean') config.open_window = control.openWindow;
     if (typeof basic.swBuildId === 'string') config.firmware = basic.swBuildId;
     if (typeof basic.dateCode === 'string') config.firmware_date_code = basic.dateCode;
     if (state.runningState && typeof state.runningState.getBits === 'function') {
@@ -381,8 +451,9 @@ class TpWgzbaDevice extends ZigBeeDevice {
       switch (key) {
         case 'radar_detection':
         case 'radar_do_not_disturb':
+        case 'open_window':
           if (typeof value !== 'boolean') throw new Error(`Invalid ${key}: expected true or false`);
-          attributes[key === 'radar_detection' ? 'radarEnable' : 'radarDoNotDisturbEnable'] = value;
+          attributes[{ radar_detection: 'radarEnable', radar_do_not_disturb: 'radarDoNotDisturbEnable', open_window: 'openWindow' }[key]] = value;
           break;
         case 'radar_sensitivity':
           if (!Object.prototype.hasOwnProperty.call(SENSITIVITY, value)) throw new Error(`Invalid ${key}`);

@@ -79,7 +79,10 @@
     "not_native": "This thermostat is not paired with this app. Remove it in Homey and add it again via “SONOFF Thermostat” to configure it here and to receive firmware updates.",
     "options_title": "New thermostats",
     "auto_thresholds": "Apply recommended heating thresholds automatically",
-    "auto_thresholds_hint": "Changes newly added thermostats from the factory setting (−2 / +2 °C) to start −0.4 °C / stop +0.0 °C. This suits slow underfloor heating; with radiators or a directly switched boiler such a narrow band can cause frequent switching."
+    "auto_thresholds_hint": "Changes newly added thermostats from the factory setting (−2 / +2 °C) to start −0.4 °C / stop +0.0 °C. This suits slow underfloor heating; with radiators or a directly switched boiler such a narrow band can cause frequent switching.",
+    "open_window": "Open-window detection",
+    "open_window_hint": "The thermostat stops heating and shows \"OP\" when the room temperature drops by more than 1.5 °C within 5 minutes. Switched off, it keeps heating while you air the room.",
+    "window_open": "open window detected"
   },
   "notifications": {
     "firmware_published": "SONOFF Thermostat: firmware __version__ has been published for the SONOFF Thermostat Core. The app needs to be updated to install it.",
@@ -103,7 +106,9 @@
       "radar_off": "Radar off",
       "dnd_on": "Do not disturb __start__–__end__",
       "dnd_off": "Do not disturb off",
-      "thresholds": "Start __low__ °C · stop __high__ °C"
+      "thresholds": "Start __low__ °C · stop __high__ °C",
+      "window_on": "open-window detection on",
+      "window_off": "open-window detection off"
     }
   }
 }

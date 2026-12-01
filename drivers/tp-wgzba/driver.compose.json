@@ -8,6 +8,7 @@
     "target_temperature",
     "measure_temperature",
     "tpwgzba_heating",
+    "tpwgzba_window_open",
     "tpwgzba_status"
   ],
   "capabilitiesOptions": {

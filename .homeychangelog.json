@@ -22,5 +22,9 @@
   "1.4.5": {
     "en": "The app is now called SONOFF Thermostat.",
     "de": "Die App heißt jetzt SONOFF Thermostat."
+  },
+  "1.5.0": {
+    "en": "Open-window detection: switch it on or off in the device settings, and see in Homey when the thermostat has stopped heating because of an open window.",
+    "de": "Fenstererkennung: in den Geräteeinstellungen ein- und ausschalten und in Homey sehen, wann das Thermostat wegen eines offenen Fensters das Heizen gestoppt hat."
   }
 }
