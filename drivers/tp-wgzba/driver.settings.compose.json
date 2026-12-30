@@ -1574,8 +1574,58 @@
           "de": "Fenstererkennung"
         },
         "hint": {
-          "en": "The thermostat stops heating and shows \"OP\" when the room temperature drops by more than 1.5 °C within 5 minutes. Switched off, it keeps heating while you air the room.",
-          "de": "Das Thermostat stoppt das Heizen und zeigt „OP“, wenn die Raumtemperatur in 5 Minuten um mehr als 1,5 °C fällt. Ausgeschaltet heizt es beim Lüften weiter."
+          "en": "While heating, the thermostat stops and shows \"OP\" when the room temperature drops by more than 1.5 °C within 5 minutes. A slower drop is not detected. Switched off, it keeps heating while you air the room.",
+          "de": "Das Thermostat stoppt das Heizen und zeigt „OP“, wenn die Raumtemperatur beim Heizen in 5 Minuten um mehr als 1,5 °C fällt. Kühlt der Raum langsamer ab, erkennt es das Fenster nicht. Ausgeschaltet heizt es beim Lüften weiter."
+        }
+      },
+      {
+        "id": "window_stop_limit",
+        "type": "dropdown",
+        "value": "60",
+        "label": {
+          "en": "End the open-window stop after",
+          "de": "Fenster-Stopp beenden nach"
+        },
+        "values": [
+          {
+            "id": "0",
+            "label": {
+              "en": "Never",
+              "de": "Nie"
+            }
+          },
+          {
+            "id": "30",
+            "label": {
+              "en": "30 minutes",
+              "de": "30 Minuten"
+            }
+          },
+          {
+            "id": "60",
+            "label": {
+              "en": "1 hour",
+              "de": "1 Stunde"
+            }
+          },
+          {
+            "id": "120",
+            "label": {
+              "en": "2 hours",
+              "de": "2 Stunden"
+            }
+          },
+          {
+            "id": "240",
+            "label": {
+              "en": "4 hours",
+              "de": "4 Stunden"
+            }
+          }
+        ],
+        "hint": {
+          "en": "On its own the thermostat only ends the stop when the room warms up by more than 1.5 °C within 5 minutes, which underfloor heating never does, or when you change the target. The app ends it after this time so the heating does not stay blocked. If the window is still open then, the thermostat heats again.",
+          "de": "Von selbst beendet das Thermostat den Stopp nur, wenn es im Raum in 5 Minuten um mehr als 1,5 °C wärmer wird – das schafft keine Fußbodenheizung – oder wenn du den Sollwert änderst. Die App beendet ihn nach dieser Zeit, damit das Heizen nicht blockiert bleibt. Ist das Fenster dann noch offen, heizt das Thermostat trotzdem wieder."
         }
       }
     ]

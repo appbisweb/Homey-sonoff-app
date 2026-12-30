@@ -26,5 +26,9 @@
   "1.5.0": {
     "en": "Open-window detection: switch it on or off in the device settings, and see in Homey when the thermostat has stopped heating because of an open window.",
     "de": "Fenstererkennung: in den Geräteeinstellungen ein- und ausschalten und in Homey sehen, wann das Thermostat wegen eines offenen Fensters das Heizen gestoppt hat."
+  },
+  "1.6.0": {
+    "en": "An open-window stop no longer blocks the heating for hours: the app ends it after one hour (adjustable in the device settings). Includes SONOFF firmware 1.0.8.",
+    "de": "Ein Fenster-Stopp blockiert das Heizen nicht mehr stundenlang: Die App beendet ihn nach einer Stunde (in den Geräteeinstellungen änderbar). Enthält SONOFF-Firmware 1.0.8."
   }
 }

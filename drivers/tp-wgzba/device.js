@@ -17,8 +17,18 @@ const READ_TIMEOUT_MS = 8000;
 const CAPABILITY_HEATING = 'tpwgzba_heating';
 const CAPABILITY_STATUS = 'tpwgzba_status';
 const CAPABILITY_WINDOW = 'tpwgzba_window_open';
-// Reads of the open-window state that may stay unanswered before the app stops asking.
-const WINDOW_READ_ATTEMPTS = 3;
+// Used until the setting "window_stop_limit" is stored for a device.
+const DEFAULT_WINDOW_LIMIT_MINUTES = 60;
+// Pause between the two writes that end an open-window stop.
+const WINDOW_END_PAUSE_MS = 3000;
+// The thermostat reports the end of the stop within seconds.
+const WINDOW_END_CHECKS = 4;
+const WINDOW_END_CHECK_INTERVAL_MS = 5000;
+const WRITE_ATTEMPTS = 3;
+// Target change that ends an open-window stop: 0.5 °C, always downwards.
+const SETPOINT_NUDGE = 50;
+const SETPOINT_MIN = 500;
+const STORE_RESTORE_SETPOINT = 'restore_setpoint';
 
 // Device settings that map 1:1 to a value of writeConfig()/readConfig().
 const DIRECT_SETTINGS = ['radar_detection', 'radar_sensitivity', 'radar_do_not_disturb', 'active_brightness', 'standby_brightness', 'open_window'];
@@ -44,6 +54,7 @@ const HYSTERESIS_LOW = { min: -2.6, max: -0.2 };
 const HYSTERESIS_HIGH = { min: 0, max: 2.6 };
 const HYSTERESIS_STEP = 0.2;
 
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const pad = value => String(value).padStart(2, '0');
 const minutesToTime = minutes => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
 const sensitivityName = level => Object.keys(SENSITIVITY).find(name => SENSITIVITY[name] === level);
@@ -63,6 +74,7 @@ function assertHysteresis(key, value, range) {
 class TpWgzbaDevice extends ZigBeeDevice {
 
   async onNodeInit({ zclNode }) {
+    this._startedAt = Date.now();
     const thermostat = zclNode.endpoints[1].clusters[CLUSTER.THERMOSTAT.NAME];
 
     // The thermostat reads the current time from Homey (do-not-disturb period,
@@ -82,7 +94,6 @@ class TpWgzbaDevice extends ZigBeeDevice {
 
     // The thermostat reports when its open-window detection stops the heating
     // ("OP" on its display) and when it ends.
-    this._windowReadsLeft = WINDOW_READ_ATTEMPTS;
     try {
       this._custom.on('attr.hvacMessageNotification', value => {
         this._onWindowNotification(value, 'report').catch(err => this.error('window notification failed', err.message));
@@ -113,6 +124,8 @@ class TpWgzbaDevice extends ZigBeeDevice {
     });
 
     this.registerCapabilityListener('target_temperature', async value => {
+      // The user's new target replaces one that was still to be restored.
+      if (this.getStoreValue(STORE_RESTORE_SETPOINT)) await this.unsetStoreValue(STORE_RESTORE_SETPOINT);
       await thermostat.writeAttributes({ occupiedHeatingSetpoint: Math.round(value * 100) });
       this._statusSoon();
       // A new target can switch the heating on or off right away.
@@ -136,7 +149,11 @@ class TpWgzbaDevice extends ZigBeeDevice {
     }
 
     // Heating state (relay) for the flame on the tile, the "Heating" sensor and Insights.
-    this._heatingTimer = this.homey.setInterval(() => this._pollHeating().catch(() => {}), HEATING_POLL_INTERVAL_MS);
+    this._heatingTimer = this.homey.setInterval(() => {
+      this._pollHeating().catch(() => {})
+        .then(() => this._limitWindowStop())
+        .catch(err => this.error('open-window limit failed', err.message));
+    }, HEATING_POLL_INTERVAL_MS);
     this._syncTimer = this.homey.setInterval(() => this.syncSettings().catch(() => {}), SETTINGS_SYNC_INTERVAL_MS);
     this.homey.setTimeout(() => {
       this._pollHeating().catch(() => {});
@@ -182,22 +199,20 @@ class TpWgzbaDevice extends ZigBeeDevice {
   }
 
   /**
-   * Open-window state. The thermostat reports it by itself; in addition the
-   * state is read as long as the thermostat answers that read. A missed "window
-   * closed" report is corrected once the thermostat heats again, which it
-   * never does while its open-window stop is active.
+   * Open-window state. The thermostat reports it by itself; in addition it is
+   * read every minute, so a missed report does not hide a stop. A thermostat
+   * that never had a stop does not return a state; it becomes readable with the
+   * first one. Without a readable state, a missed "window closed" report is
+   * corrected once the thermostat heats again, which it never does while its
+   * open-window stop is active.
    */
   async _pollWindow(heating) {
-    if (this._windowReadsLeft > 0) {
-      const values = await this._custom.readAttributes(['hvacMessageNotification'], { timeout: READ_TIMEOUT_MS }).catch(() => ({}));
-      if (parseWindowNotification(values.hvacMessageNotification) === null) {
-        this._windowReadsLeft -= 1;
-        if (this._windowReadsLeft === 0) this.log('open-window state cannot be read; waiting for reports of the thermostat');
-      } else {
-        this._windowReadsLeft = WINDOW_READ_ATTEMPTS;
-        await this._onWindowNotification(values.hvacMessageNotification, 'read');
-        return;
-      }
+    const { hvacMessageNotification: value } = await this._custom
+      .readAttributes(['hvacMessageNotification'], { timeout: READ_TIMEOUT_MS }).catch(() => ({}));
+    this.windowReadable = parseWindowNotification(value) !== null;
+    if (this.windowReadable) {
+      await this._onWindowNotification(value, 'read');
+      return;
     }
     if (heating && this.getCapabilityValue(CAPABILITY_WINDOW) === true) {
       this.log('heating again: open-window stop has ended');
@@ -215,12 +230,138 @@ class TpWgzbaDevice extends ZigBeeDevice {
   async _setWindowOpen(open, source, raw) {
     if (this.getCapabilityValue(CAPABILITY_WINDOW) === open) return;
     this.log(`open window detected: ${open} (${source})`);
-    await this.setCapabilityValue(CAPABILITY_WINDOW, open);
-    // Diagnostics, shown in GET /thermostats.
-    this.setStoreValue('window_state', {
+    if (open) {
+      this._windowEndTriedAt = 0;
+      this._windowEndFailureShown = false;
+    }
+    // Start of the stop for _limitWindowStop(), also after a restart of the
+    // app; shown in GET /thermostats.
+    await this.setStoreValue('window_state', {
       open, source, raw: raw || null, at: new Date().toISOString(),
-    }).catch(() => {});
+    }).catch(err => this.error('Could not store the open-window state', err.message));
+    await this.setCapabilityValue(CAPABILITY_WINDOW, open);
     this._statusSoon();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Time limit of the open-window stop
+   *
+   * According to SONOFF's manual the thermostat only ends the stop when the
+   * target or mode is changed, when the temperature rises by more than 1.5 °C
+   * within 5 minutes, or when a door/window sensor linked to it reports
+   * "closed". Slow systems like underfloor heating never heat up that fast, so
+   * the heating can stay blocked for many hours after the window was closed.
+   * ------------------------------------------------------------------ */
+
+  get _windowLimitMinutes() {
+    const value = this.getSetting('window_stop_limit');
+    return value === null || value === undefined ? DEFAULT_WINDOW_LIMIT_MINUTES : Number(value);
+  }
+
+  /** Runs every minute: end an open-window stop that exceeds the time limit. */
+  async _limitWindowStop() {
+    if (this._endingWindowStop) return;
+    this._endingWindowStop = true;
+    try {
+      await this._restoreSetpoint();
+
+      const limit = this._windowLimitMinutes * 60 * 1000;
+      if (!limit || this.getCapabilityValue(CAPABILITY_WINDOW) !== true) return;
+      const state = this.getStoreValue('window_state');
+      const openedAt = (state && state.open && Date.parse(state.at)) || this._startedAt;
+      // After a failed attempt the next one follows after the same time.
+      if (Date.now() - Math.max(openedAt, this._windowEndTriedAt || 0) < limit) return;
+
+      this._windowEndTriedAt = Date.now();
+      const minutes = Math.round((Date.now() - openedAt) / 60000);
+      this.log(`open-window stop active for ${minutes} minutes, ending it`);
+      const method = await this._endWindowStop();
+      this.log(`open-window stop ${method ? `ended (${method})` : 'NOT ended'}`);
+      // Diagnostics, shown in GET /thermostats.
+      await this.setStoreValue('window_end', { at: new Date().toISOString(), minutes, method });
+
+      if (!method && this._windowEndFailureShown) return;
+      this._windowEndFailureShown = !method;
+      await this.homey.notifications.createNotification({
+        excerpt: this.homey.__(method ? 'notifications.window_ended' : 'notifications.window_not_ended', { name: this.getName(), minutes }),
+      });
+    } finally {
+      this._endingWindowStop = false;
+    }
+  }
+
+  /**
+   * Restart the detection; if the stop is still active, change the target for
+   * a moment. Returns the step that worked, or null.
+   */
+  async _endWindowStop() {
+    const steps = { detection: () => this._restartWindowDetection(), setpoint: () => this._nudgeSetpoint() };
+    for (const [name, step] of Object.entries(steps)) {
+      try {
+        await step();
+      } catch (err) {
+        this.error(`ending the open-window stop (${name}) failed`, err.message);
+      }
+      if (await this._windowStopEnded()) return name;
+    }
+    return null;
+  }
+
+  /** Whether the thermostat reports the end of the stop or heats again. */
+  async _windowStopEnded() {
+    for (let check = 0; check < WINDOW_END_CHECKS; check++) {
+      await sleep(WINDOW_END_CHECK_INTERVAL_MS);
+      if (this.getCapabilityValue(CAPABILITY_WINDOW) === false) return true;
+      await this._pollHeating().catch(() => {});
+      if (this.getCapabilityValue(CAPABILITY_WINDOW) === false) return true;
+    }
+    return false;
+  }
+
+  /** Switch the open-window detection off and on again. */
+  async _restartWindowDetection() {
+    const { openWindow } = await this._custom.readAttributes(['openWindow'], { timeout: READ_TIMEOUT_MS });
+    if (openWindow !== true) throw new Error('detection is not switched on');
+    await this._writeAttribute(this._custom, 'openWindow', false);
+    await sleep(WINDOW_END_PAUSE_MS);
+    await this._writeAttribute(this._custom, 'openWindow', true, WRITE_ATTEMPTS);
+  }
+
+  /** Lower the target by 0.5 °C for a moment and put the same value back. */
+  async _nudgeSetpoint() {
+    const cluster = this.zclNode.endpoints[1].clusters[CLUSTER.THERMOSTAT.NAME];
+    const { occupiedHeatingSetpoint: target } = await cluster.readAttributes(['occupiedHeatingSetpoint'], { timeout: READ_TIMEOUT_MS });
+    if (typeof target !== 'number' || target - SETPOINT_NUDGE < SETPOINT_MIN) throw new Error(`target ${target} cannot be lowered`);
+    // Stored first, so the target is also restored if a write fails or the app restarts.
+    await this.setStoreValue(STORE_RESTORE_SETPOINT, target);
+    await this._writeAttribute(cluster, 'occupiedHeatingSetpoint', target - SETPOINT_NUDGE);
+    await sleep(WINDOW_END_PAUSE_MS);
+    await this._restoreSetpoint();
+  }
+
+  /** Put back the target that _nudgeSetpoint() changed, if there is one. */
+  async _restoreSetpoint() {
+    const target = this.getStoreValue(STORE_RESTORE_SETPOINT);
+    if (!target) return;
+    const cluster = this.zclNode.endpoints[1].clusters[CLUSTER.THERMOSTAT.NAME];
+    await this._writeAttribute(cluster, 'occupiedHeatingSetpoint', target, WRITE_ATTEMPTS);
+    await this.unsetStoreValue(STORE_RESTORE_SETPOINT);
+  }
+
+  /** Write one attribute; throws if the thermostat rejects or does not answer it. */
+  async _writeAttribute(cluster, name, value, attempts = 1) {
+    this.log(`write ${name}=${JSON.stringify(value)}`);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const response = await cluster.writeAttributes({ [name]: value }, { timeout: READ_TIMEOUT_MS });
+        const failed = ((response && response.attributes) || []).find(record => record.status && record.status !== 'SUCCESS');
+        if (failed) throw new Error(`The thermostat rejected ${name} (${failed.status})`);
+        return;
+      } catch (err) {
+        if (attempt >= attempts) throw err;
+        await sleep(WINDOW_END_PAUSE_MS);
+      }
+    }
   }
 
   /** Update the status text shortly after capability values have settled. */
@@ -319,6 +460,8 @@ class TpWgzbaDevice extends ZigBeeDevice {
       summaries.hysteresis_info = text('thresholds', { low: degrees(config.hysteresis_low), high: degrees(config.hysteresis_high) });
       if (typeof config.open_window === 'boolean') {
         summaries.hysteresis_info += ` · ${text(config.open_window ? 'window_on' : 'window_off')}`;
+        const minutes = this._windowLimitMinutes;
+        if (config.open_window && minutes) summaries.hysteresis_info += ` (${text('window_limit', { minutes })})`;
       }
     }
     return summaries;
@@ -441,6 +584,18 @@ class TpWgzbaDevice extends ZigBeeDevice {
   }
 
   /**
+   * Weekly valve anti-sticking run of firmware 1.0.6 and newer (diagnostics):
+   * it switches the heating on for some minutes. Null on older firmware.
+   */
+  async readAntiStuck() {
+    const { antiStuckEnable: enabled, antiStuckSchedule: schedule } = await this._custom
+      .readAttributes(['antiStuckEnable', 'antiStuckSchedule'], { timeout: READ_TIMEOUT_MS }).catch(() => ({}));
+    if (typeof enabled !== 'boolean') return null;
+    const [day, start, minutes] = (schedule || []).map(element => element.value);
+    return { enabled, day, start: typeof start === 'number' ? minutesToTime(start) : undefined, minutes };
+  }
+
+  /**
    * Write settings to the device. Every value is validated before the first
    * write. Returns the keys that were written.
    */
@@ -501,10 +656,7 @@ class TpWgzbaDevice extends ZigBeeDevice {
 
     // One attribute per frame keeps a rejected value from affecting the others.
     for (const [name, value] of Object.entries(attributes)) {
-      this.log(`write ${name}=${JSON.stringify(value)}`);
-      const response = await this._custom.writeAttributes({ [name]: value }, { timeout: READ_TIMEOUT_MS });
-      const failed = ((response && response.attributes) || []).find(record => record.status && record.status !== 'SUCCESS');
-      if (failed) throw new Error(`The thermostat rejected ${name} (${failed.status})`);
+      await this._writeAttribute(this._custom, name, value);
     }
     return Object.keys(values);
   }

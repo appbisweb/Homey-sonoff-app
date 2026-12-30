@@ -2,7 +2,7 @@
 
 Homey-Pro-App für den SONOFF Thermostat Core (TP-WGZBA):
 
-- eigener Zigbee-Treiber (Temperatur, Sollwert) mit **Firmware-Update 1.0.5**
+- eigener Zigbee-Treiber (Temperatur, Sollwert) mit **Firmware-Update 1.0.8**
   über Homeys Zigbee-OTA,
 - Radar-, Display- und Regeleinstellungen (Hysterese) aus dem
   herstellerspezifischen Cluster `0xFC11` – lesbar und schreibbar.
@@ -50,8 +50,16 @@ Quelle: [zigbee-herdsman-converters, `src/devices/sonoff.ts`](https://github.com
   Ortszeit des Homey einschließlich Sommerzeit.
 - **Heizregelung:** Start- und Stopp-Schwelle relativ zum Sollwert,
   Fenstererkennung an/aus. Mit Fenstererkennung stoppt das Thermostat das
-  Heizen und zeigt „OP“, wenn die Raumtemperatur in 5 Minuten um mehr als
-  1,5 °C fällt.
+  Heizen und zeigt „OP“, wenn die Raumtemperatur beim Heizen in 5 Minuten um
+  mehr als 1,5 °C fällt; ein langsameres Abkühlen erkennt es nicht.
+- **Fenster-Stopp beenden nach:** Laut SONOFF-Handbuch endet der Stopp nur,
+  wenn der Sollwert oder Modus geändert wird, es in 5 Minuten um mehr als
+  1,5 °C wärmer wird oder ein direkt verknüpfter Fenstersensor „geschlossen“
+  meldet. Mit einer Fußbodenheizung bleibt das Heizen deshalb unter Umständen
+  viele Stunden blockiert. Die App beendet den Stopp nach der eingestellten
+  Zeit (Standard 1 Stunde): Sie schaltet die Fenstererkennung aus und wieder
+  ein; reicht das nicht, senkt sie den Sollwert für etwa drei Sekunden um
+  0,5 °C und stellt ihn zurück. Das Ergebnis steht in der Homey-Zeitleiste.
 - **Firmware:** installierte Version mit Datum, Hinweis auf Updates.
 
 Die Werte werden aus dem Thermostat gelesen (beim Start und alle 30 Minuten);
@@ -95,7 +103,21 @@ Changelog), den installierten Stand jedes Thermostats und sucht einmal täglich
   homey app install
   ```
 
-Enthalten ist 1.0.5 (Stand 12.10.2026, Quelle
+Nach dem Update vergleicht die App Regelschwellen, Fenstererkennung, Radar- und
+Displayeinstellungen mit den Werten davor und schreibt abweichende zurück.
+
+Enthalten ist 1.0.8 (Quelle
+[zigbee-OTA #1416](https://github.com/Koenkk/zigbee-OTA/pull/1416),
+`SN-TLSR8258-TP-01-v1.0.8.ota`, Herstellercode `0x1286`, Image-Typ `0x200E`):
+
+- meldet Änderungen der Raumtemperatur ab 0,1 °C,
+- Display zeigt wahlweise Raum- oder Solltemperatur (Mitteltaste zweimal drücken),
+- Festsitzschutz für Ventile, Urlaubsmodus (beides in der App nicht einstellbar),
+- keine Sprünge mehr bei den Messwerten des externen NTC-Fühlers.
+
+An der Fenstererkennung ändert 1.0.8 laut Änderungsliste nichts.
+
+Weiterhin enthalten ist 1.0.5 (Stand 12.10.2026, Quelle
 [zigpy-ota #377](https://github.com/zigpy/zigpy-ota/pull/377),
 `SN-TLSR8258-TP-01-v1.0.5.ota`, Herstellercode `0x1286`, Image-Typ `0x200E`):
 

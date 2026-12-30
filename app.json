@@ -1,7 +1,7 @@
 {
   "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
   "id": "de.appbisweb.zonoff",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "compatibility": ">=13.2.0",
   "sdk": 3,
   "platforms": [
@@ -1913,8 +1913,58 @@
                 "de": "Fenstererkennung"
               },
               "hint": {
-                "en": "The thermostat stops heating and shows \"OP\" when the room temperature drops by more than 1.5 °C within 5 minutes. Switched off, it keeps heating while you air the room.",
-                "de": "Das Thermostat stoppt das Heizen und zeigt „OP“, wenn die Raumtemperatur in 5 Minuten um mehr als 1,5 °C fällt. Ausgeschaltet heizt es beim Lüften weiter."
+                "en": "While heating, the thermostat stops and shows \"OP\" when the room temperature drops by more than 1.5 °C within 5 minutes. A slower drop is not detected. Switched off, it keeps heating while you air the room.",
+                "de": "Das Thermostat stoppt das Heizen und zeigt „OP“, wenn die Raumtemperatur beim Heizen in 5 Minuten um mehr als 1,5 °C fällt. Kühlt der Raum langsamer ab, erkennt es das Fenster nicht. Ausgeschaltet heizt es beim Lüften weiter."
+              }
+            },
+            {
+              "id": "window_stop_limit",
+              "type": "dropdown",
+              "value": "60",
+              "label": {
+                "en": "End the open-window stop after",
+                "de": "Fenster-Stopp beenden nach"
+              },
+              "values": [
+                {
+                  "id": "0",
+                  "label": {
+                    "en": "Never",
+                    "de": "Nie"
+                  }
+                },
+                {
+                  "id": "30",
+                  "label": {
+                    "en": "30 minutes",
+                    "de": "30 Minuten"
+                  }
+                },
+                {
+                  "id": "60",
+                  "label": {
+                    "en": "1 hour",
+                    "de": "1 Stunde"
+                  }
+                },
+                {
+                  "id": "120",
+                  "label": {
+                    "en": "2 hours",
+                    "de": "2 Stunden"
+                  }
+                },
+                {
+                  "id": "240",
+                  "label": {
+                    "en": "4 hours",
+                    "de": "4 Stunden"
+                  }
+                }
+              ],
+              "hint": {
+                "en": "On its own the thermostat only ends the stop when the room warms up by more than 1.5 °C within 5 minutes, which underfloor heating never does, or when you change the target. The app ends it after this time so the heating does not stay blocked. If the window is still open then, the thermostat heats again.",
+                "de": "Von selbst beendet das Thermostat den Stopp nur, wenn es im Raum in 5 Minuten um mehr als 1,5 °C wärmer wird – das schafft keine Fußbodenheizung – oder wenn du den Sollwert änderst. Die App beendet ihn nach dieser Zeit, damit das Heizen nicht blockiert bleibt. Ist das Fenster dann noch offen, heizt das Thermostat trotzdem wieder."
               }
             }
           ]
@@ -1953,6 +2003,28 @@
       ],
       "firmwareUpdates": {
         "updates": [
+          {
+            "changelog": {
+              "en": "Firmware 1.0.8\n- Reports room temperature changes from 0.1 °C\n- Display can show the room or the target temperature (press the centre button twice)\n- Anti-sticking protection for underfloor heating valves\n- Holiday mode\n- Fixes sudden jumps in readings from the external NTC sensor",
+              "de": "Firmware 1.0.8\n- Meldet Änderungen der Raumtemperatur schon ab 0,1 °C\n- Display zeigt wahlweise Raum- oder Solltemperatur (Mitteltaste zweimal drücken)\n- Festsitzschutz für die Ventile der Fußbodenheizung\n- Urlaubsmodus\n- Behebt Sprünge bei den Messwerten des externen NTC-Fühlers"
+            },
+            "device": {
+              "manufacturerName": "SONOFF",
+              "productId": [
+                "TP-WGZBA"
+              ]
+            },
+            "files": [
+              {
+                "fileVersion": 4104,
+                "imageType": 8206,
+                "manufacturerCode": 4742,
+                "size": 244576,
+                "name": "SN-TLSR8258-TP-01-v1.0.8.ota",
+                "integrity": "sha512:93afd942b644d5f05b5094ac0b1da59c1d832cc72d139176e866f8429cefdd918ad9f8625353bcc76344856dd1ce15e311cf15e7f2e4ca38f7a1aa2adf785cbb"
+              }
+            ]
+          },
           {
             "changelog": {
               "en": "Firmware 1.0.5\n- Fixes the setpoint falling back to 5 °C at midnight when a weekly schedule is active\n- Improves temperature compensation so the reported temperature no longer jumps when the heating relay switches",
